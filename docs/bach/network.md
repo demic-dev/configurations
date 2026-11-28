@@ -77,8 +77,10 @@ Each service behind a public vhost runs in a systemd sandbox, so a bug in it rea
 |---|---|---|
 | `nginx.service` | the nixpkgs module | 1.7 |
 | `calibre-web.service` | the nixpkgs module | 1.3 |
-| `immich-server.service` | the nixpkgs module | 3.3 |
+| `immich-server.service` | the nixpkgs module and `modules/services/immich.nix` | 1.1 |
 | `phpfpm-nextcloud.service` | `modules/services/nextcloud.nix` | 2.6 |
+
+The nixpkgs Immich module leaves the file system writable to the `immich` user; `modules/services/immich.nix` makes it read-only except the media folder, and limits system calls to `@system-service`. V8's JIT needs writable executable memory, so `MemoryDenyWriteExecute` stays off.
 
 The nixpkgs php-fpm module sandboxes its pools lightly (7.9), and Nextcloud's share links make this pool public, so `modules/services/nextcloud.nix` adds the rest: the file system is read-only except `/data/nextcloud`, system calls are limited to systemd's `@system-service` set, and the kernel tunables, modules, logs and clock are off limits. The php-fpm master still runs as root, because it starts the workers as `nextcloud`; its capabilities are cut to the five it uses. The workers themselves run as `nextcloud` with no capabilities. PHP's PCRE JIT needs writable executable memory, so `MemoryDenyWriteExecute` stays off.
 

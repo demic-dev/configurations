@@ -171,6 +171,22 @@ in
     CacheDirectoryMode = "0700";
   };
 
+  # The share links reach this unit. The module's sandbox leaves the file system writable to the immich user.
+  systemd.services.immich-server.serviceConfig = {
+    ProtectSystem = "strict";
+    # Uploads, thumbnails, encoded videos and the database dumps; /var/lib/immich and /run/immich are the
+    # module's StateDirectory and RuntimeDirectory, writable anyway.
+    ReadWritePaths = [ config.services.immich.mediaLocation ];
+    ProtectProc = "invisible";
+    LockPersonality = true;
+    SystemCallArchitectures = "native";
+    # Nothing in the server's JS sets priorities or rlimits (checked in 3.4.2's dist/).
+    SystemCallFilter = [ "@system-service" "~@privileged" "~@resources" ];
+    SystemCallErrorNumber = "EPERM";
+    RemoveIPC = true;
+    # No MemoryDenyWriteExecute: V8's JIT maps writable executable memory.
+  };
+
   # Agenix
   age.secrets = {
     immich-backup_passphrase = {
