@@ -30,6 +30,13 @@ in
   };
 
   # Nginx
+  # calibre-web doesn't throttle wrong OPDS passwords: limiter.check() is commented out in
+  # verify_password (cps/usermanagement.py, 0.6.27). Keyed on the visitor, not on Cloudflare's edge:
+  # only Cloudflare passes ssl_verify_client, and it sets CF-Connecting-IP itself.
+  services.nginx.appendHttpConfig = ''
+    limit_req_zone $http_cf_connecting_ip zone=opds:1m rate=1r/s;
+  '';
+
   # Only the OPDS feed is public, for KOReader on the Kindle.
   services.nginx.virtualHosts.${domain} = {
     serverName = domain;
@@ -47,6 +54,11 @@ in
     locations."/opds" = {
       recommendedProxySettings = true;
       proxyPass = "http://[::1]:${toString port}";
+      # The burst is a guess at a KOReader page of covers; raise it if browsing gets 429s.
+      extraConfig = ''
+        limit_req zone=opds burst=60 nodelay;
+        limit_req_status 429;
+      '';
     };
   };
 

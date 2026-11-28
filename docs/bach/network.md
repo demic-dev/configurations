@@ -69,6 +69,8 @@ It would put the login page, WebDAV and every app's API on the internet, for the
 
 calibre-web's public vhost proxies only `/opds`, the catalogue KOReader reads. OPDS uses HTTP basic auth, which makes it the only public login on bach. It's used only by dedicated calibre-web users with download permission and nothing else, so a leaked password exposes the books, not an admin account.
 
+calibre-web doesn't throttle wrong OPDS passwords, so nginx does: `/opds` takes 1 request per second per visitor, with a burst of 60 for a page of covers, and answers 429 beyond that (`limit_req` in `modules/services/calibre.nix`). The visitor is the `CF-Connecting-IP` header, which only Cloudflare can set here, since nothing else passes `ssl_verify_client`. Keying on the connecting address would throttle a whole Cloudflare edge.
+
 ## Sandboxing
 
 Each service behind a public vhost, and each unit that builds what they serve, runs in a systemd sandbox, so a bug in it reaches less of the system. `systemd-analyze security <unit>` scores a unit from 0 (locked down) to 10.
