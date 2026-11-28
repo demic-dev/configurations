@@ -22,6 +22,34 @@ in
       User = "static-files";
       Group = "static-files";
       StateDirectory = "static-files";
+
+      # Evaluates code from GitHub every 5 minutes; the build itself runs in the nix-daemon's sandbox.
+      ProtectSystem = "strict";
+      ReadWritePaths = [ filesRoot ];
+      ProtectHome = true;
+      PrivateTmp = true;
+      PrivateDevices = true;
+      NoNewPrivileges = true;
+      CapabilityBoundingSet = "";
+      ProtectProc = "invisible";
+      ProtectClock = true;
+      ProtectHostname = true;
+      ProtectKernelTunables = true;
+      ProtectKernelModules = true;
+      ProtectKernelLogs = true;
+      ProtectControlGroups = true;
+      RestrictNamespaces = true;
+      RestrictRealtime = true;
+      RestrictSUIDSGID = true;
+      LockPersonality = true;
+      RestrictAddressFamilies = [ "AF_UNIX" "AF_INET" "AF_INET6" ];
+      SystemCallArchitectures = "native";
+      SystemCallFilter = [ "@system-service" "~@privileged" "~@resources" ];
+      SystemCallErrorNumber = "EPERM";
+      PrivateUsers = true;
+      UMask = "0077";
+      RemoveIPC = true;
+      MemoryDenyWriteExecute = true;
     };
     script = ''
       set -e

@@ -71,7 +71,7 @@ calibre-web's public vhost proxies only `/opds`, the catalogue KOReader reads. O
 
 ## Sandboxing
 
-Each service behind a public vhost runs in a systemd sandbox, so a bug in it reaches less of the system. `systemd-analyze security <unit>` scores a unit from 0 (locked down) to 10.
+Each service behind a public vhost, and each unit that builds what they serve, runs in a systemd sandbox, so a bug in it reaches less of the system. `systemd-analyze security <unit>` scores a unit from 0 (locked down) to 10.
 
 | Unit | Sandbox from | Score |
 |---|---|---|
@@ -79,10 +79,14 @@ Each service behind a public vhost runs in a systemd sandbox, so a bug in it rea
 | `calibre-web.service` | the nixpkgs module | 1.3 |
 | `immich-server.service` | the nixpkgs module and `modules/services/immich.nix` | 1.1 |
 | `phpfpm-nextcloud.service` | `modules/services/nextcloud.nix` | 2.6 |
+| the website's build unit, named after the domain | `modules/services/hugo.nix` | 1.1 |
+| `cv-resume.service` | `modules/services/static-files.nix` | 1.1 |
 
 The nixpkgs Immich module leaves the file system writable to the `immich` user; `modules/services/immich.nix` makes it read-only except the media folder, and limits system calls to `@system-service`. V8's JIT needs writable executable memory, so `MemoryDenyWriteExecute` stays off.
 
 The nixpkgs php-fpm module sandboxes its pools lightly (7.9), and Nextcloud's share links make this pool public, so `modules/services/nextcloud.nix` adds the rest: the file system is read-only except `/data/nextcloud`, system calls are limited to systemd's `@system-service` set, and the kernel tunables, modules, logs and clock are off limits. The php-fpm master still runs as root, because it starts the workers as `nextcloud`; its capabilities are cut to the five it uses. The workers themselves run as `nextcloud` with no capabilities. PHP's PCRE JIT needs writable executable memory, so `MemoryDenyWriteExecute` stays off.
+
+The website and the CV are rebuilt every 5 minutes from their GitHub repositories. The build runs in the nix-daemon's sandbox, but evaluating the flake happens in the unit, so the unit runs as its own user (`website`, `static-files`) with no capabilities, and can write only its state folder: `/var/lib/website`, which holds the out-link nginx serves (`/var/lib/website/site`), and for the CV `/data/static-files`. `accept-flake-config` stays off, so a repository's `nixConfig` can't change Nix's settings.
 
 ## Shared files
 

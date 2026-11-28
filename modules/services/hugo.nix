@@ -4,7 +4,8 @@
 { pkgs, env, ... }:
 let
   fqdn = env.cloudSettings.fqdn;
-  webRoot = "/var/www/${fqdn}";
+  # An out-link in the unit's StateDirectory, which the website user owns.
+  webRoot = "/var/lib/website/site";
   githubUri = "demic-dev/website";
   filesRoot = "/data/static-files";
 
@@ -24,11 +25,41 @@ in
     description = ''
       https://${fqdn} source
     '';
+    path = [ pkgs.nix pkgs.git ];
+    environment.HOME = "/var/lib/website";
     serviceConfig = {
       Type = "oneshot";
+      User = "website";
+      Group = "website";
       StateDirectory = "website";
+
+      # Evaluates code from GitHub every 5 minutes; the build itself runs in the nix-daemon's sandbox.
+      ProtectSystem = "strict";
+      ProtectHome = true;
+      PrivateTmp = true;
+      PrivateDevices = true;
+      NoNewPrivileges = true;
+      CapabilityBoundingSet = "";
+      ProtectProc = "invisible";
+      ProtectClock = true;
+      ProtectHostname = true;
+      ProtectKernelTunables = true;
+      ProtectKernelModules = true;
+      ProtectKernelLogs = true;
+      ProtectControlGroups = true;
+      RestrictNamespaces = true;
+      RestrictRealtime = true;
+      RestrictSUIDSGID = true;
+      LockPersonality = true;
+      RestrictAddressFamilies = [ "AF_UNIX" "AF_INET" "AF_INET6" ];
+      SystemCallArchitectures = "native";
+      SystemCallFilter = [ "@system-service" "~@privileged" "~@resources" ];
+      SystemCallErrorNumber = "EPERM";
+      PrivateUsers = true;
+      UMask = "0077";
+      RemoveIPC = true;
+      MemoryDenyWriteExecute = true;
     };
-    path = [ pkgs.nix pkgs.git ];
     startAt = "*:0/5";
     script = ''
       set -e
@@ -43,6 +74,13 @@ in
       echo "$rev" > "$STATE_DIRECTORY/rev"
     '';
   };
+
+  users.users.website = {
+    isSystemUser = true;
+    group = "website";
+    uid = 991;
+  };
+  users.groups.website.gid = 991;
 
   # Nginx
   services.nginx.virtualHosts = {
