@@ -116,9 +116,10 @@ in
       # favicons, custom.css, manifest.json, timeline skeletons
       "~ ^/[\\w.-]+\\.(ico|png|css|json)$" = proxyLocation "5m";
 
-      # Upstream's shared-link routes (server/src/controllers/index.spec.ts) plus the public server/* the
-      # web app loads. No {n} quantifiers: nixpkgs' config formatter splits them into blocks.
-      "~ ^/api/(shared-links/(me|login)|albums/[0-9a-f-]+(/map-markers)?|assets(/[0-9a-f-]+(/(original|thumbnail|video/playback|video/stream/.+))?)?|timeline/buckets?|download/(info|archive)|search/metadata|server/(config|features|media-types|version|ping))$" = proxyLocation "100m";
+      # Upstream's shared-link routes (Authenticated({ sharedLink: true }) in server/src/controllers, checked
+      # against 3.4.2) plus the public config the web app loads: server/* and, since 3.2, public/config.
+      # No {n} quantifiers: nixpkgs' config formatter splits them into blocks.
+      "~ ^/api/(shared-links/(me|login)|albums/[0-9a-f-]+(/map-markers)?|assets(/[0-9a-f-]+(/(original|thumbnail|video/playback|video/stream/.+))?)?|timeline/buckets?|download/(info|archive)|search/metadata|server/(config|features|media-types|version|ping)|public/config)$" = proxyLocation "100m";
     };
   };
 
