@@ -1,7 +1,7 @@
 { ... }:
 {
   flake.nixosModules.nextcloud =
-{ self, config, pkgs, env, ... }:
+{ self, config, lib, pkgs, env, ... }:
 let
   internal = env.cloudSettings.internal;
   domain = "${env.cloudSettings.services.nextcloud.subdomain}.${internal}";
@@ -208,6 +208,37 @@ in
     # (lib/private/Mail/Mailer.php). php-fpm's PATH has /run/wrappers/bin, the cron unit's doesn't,
     # so mail from background jobs (activity, notifications) would fail.
     services."nextcloud-cron".path = [ "/run/wrappers" ];
+
+    # The share links make this the one public PHP on bach; upstream sandboxes it lightly (7.9 EXPOSED in
+    # systemd-analyze security, 28 Nov 2026). The master stays root: it switches the workers to nextcloud,
+    # so User= and PrivateUsers= are out.
+    services."phpfpm-nextcloud".serviceConfig = {
+      # The phpfpm module sets "full".
+      ProtectSystem = lib.mkForce "strict";
+      # The module adds AF_NETLINK for postfix's setuid sendmail; mail here goes through msmtp.
+      RestrictAddressFamilies = lib.mkForce [ "AF_UNIX" "AF_INET" "AF_INET6" ];
+      ReadWritePaths = [ config.services.nextcloud.datadir ];
+      # setuid/setgid for the workers, chown for the socket and the credentials copy in the module's
+      # preStart, dac_override to delete that copy (a 0700 nextcloud directory) on restart, kill for the workers.
+      CapabilityBoundingSet = [ "CAP_SETUID" "CAP_SETGID" "CAP_CHOWN" "CAP_DAC_OVERRIDE" "CAP_KILL" ];
+      # msmtp's sendmail wrapper isn't setuid (programs.msmtp), so mail still works.
+      NoNewPrivileges = true;
+      ProtectProc = "invisible";
+      ProtectClock = true;
+      ProtectHostname = true;
+      ProtectKernelTunables = true;
+      ProtectKernelModules = true;
+      ProtectKernelLogs = true;
+      ProtectControlGroups = true;
+      RestrictNamespaces = true;
+      RestrictRealtime = true;
+      RestrictSUIDSGID = true;
+      LockPersonality = true;
+      SystemCallArchitectures = "native";
+      SystemCallFilter = [ "@system-service" ];
+      SystemCallErrorNumber = "EPERM";
+      # No MemoryDenyWriteExecute: PHP's PCRE JIT (pcre.jit, on by default) maps writable executable memory.
+    };
   };
 
   # Nginx

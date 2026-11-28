@@ -69,6 +69,19 @@ It would put the login page, WebDAV and every app's API on the internet, for the
 
 calibre-web's public vhost proxies only `/opds`, the catalogue KOReader reads. OPDS uses HTTP basic auth, which makes it the only public login on bach. It's used only by dedicated calibre-web users with download permission and nothing else, so a leaked password exposes the books, not an admin account.
 
+## Sandboxing
+
+Each service behind a public vhost runs in a systemd sandbox, so a bug in it reaches less of the system. `systemd-analyze security <unit>` scores a unit from 0 (locked down) to 10.
+
+| Unit | Sandbox from | Score |
+|---|---|---|
+| `nginx.service` | the nixpkgs module | 1.7 |
+| `calibre-web.service` | the nixpkgs module | 1.3 |
+| `immich-server.service` | the nixpkgs module | 3.3 |
+| `phpfpm-nextcloud.service` | `modules/services/nextcloud.nix` | 2.6 |
+
+The nixpkgs php-fpm module sandboxes its pools lightly (7.9), and Nextcloud's share links make this pool public, so `modules/services/nextcloud.nix` adds the rest: the file system is read-only except `/data/nextcloud`, system calls are limited to systemd's `@system-service` set, and the kernel tunables, modules, logs and clock are off limits. The php-fpm master still runs as root, because it starts the workers as `nextcloud`; its capabilities are cut to the five it uses. The workers themselves run as `nextcloud` with no capabilities. PHP's PCRE JIT needs writable executable memory, so `MemoryDenyWriteExecute` stays off.
+
 ## Shared files
 
 The fish function `share` (`modules/dev/fish.nix`) publishes a file through the static files vhost at `/<id><ext>`, lists what it published (`--list`), and deletes an entry by id (`--delete`). The id is 8 characters of `a-z0-9` (about 41 bits) read from `/dev/urandom`. The URL is the only access control: anyone who has it can download the file. The commands are in [Shell reference](../shell.md).
