@@ -342,7 +342,7 @@
         "nixos-apple-silicon": "nixos-apple-silicon",
         "nixpkgs": "nixpkgs_3",
         "nvim": "nvim",
-        "poco": "poco",
+        "poco-notes": "poco",
         "zen-browser": "zen-browser"
       }
     },

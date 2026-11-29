@@ -1,12 +1,12 @@
 { ... }:
 {
-  flake.nixosModules.poco =
+  flake.nixosModules.poco-notes =
 { config, inputs, env, ... }:
 let
   domain = "${env.cloudSettings.services.nextcloud.subdomain}.${env.cloudSettings.internal}";
 in
 {
-  imports = [ inputs.poco.nixosModules.hosting ];
+  imports = [ inputs.poco-notes.nixosModules.hosting ];
 
   services.poco = {
     enable = true;

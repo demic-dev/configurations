@@ -39,7 +39,7 @@
       url = "github:demic-dev/nvim";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    poco = {
+    poco-notes = {
       url = "github:demic-dev/poco";
       inputs.nixpkgs.follows = "nixpkgs";
     };

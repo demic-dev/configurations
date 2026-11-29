@@ -27,6 +27,8 @@ Everything public goes through Cloudflare. Everything else is denied by nginx un
 
 Ghost is configured in `modules/services/ghost.nix` but not imported, so it's off. Docker lives in the same file and is off with it.
 
+The poco-notes applier, which applied the notes app's events to the Markdown in Nextcloud, is configured in `modules/services/poco-notes.nix` but not imported, so it's off.
+
 ## Reading these docs
 
 The pages describe the configuration as it is now. Where an obvious alternative was considered and rejected, a collapsed "Why not" block next to the setting says why.

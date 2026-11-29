@@ -29,7 +29,7 @@ in
       postgresql
       backup
       nextcloud
-      poco
+      # poco-notes
       immich
       calibre
       miniflux

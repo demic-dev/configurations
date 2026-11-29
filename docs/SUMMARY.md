@@ -17,7 +17,6 @@
 - [Network and exposure](bach/network.md)
 - [Backups](bach/backups.md)
 - [Health checks](bach/health.md)
-- [poco](bach/poco.md)
 
 # satie
 
