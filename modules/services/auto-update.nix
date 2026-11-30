@@ -209,7 +209,7 @@ in
         unitConfig.X-StopOnRemoval = false;
         serviceConfig = {
           Type = "oneshot";
-          # Holds off noctalia's idle suspend. Closing the lid still suspends (LidSwitchIgnoreInhibited=yes,
+          # Holds off poco's idle suspend. Closing the lid still suspends (LidSwitchIgnoreInhibited=yes,
           # logind.conf(5)). The build runs as michele: the worktree, the git-agecrypt key and the key for
           # bach are his.
           ExecStart = "${config.systemd.package}/bin/systemd-inhibit --what=sleep --who=auto-update --why='Building the next systems' ${pkgs.util-linux}/bin/runuser -u ${user} -- ${build}/bin/auto-update-build";

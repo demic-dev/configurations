@@ -44,7 +44,7 @@ nixpkgs moves to the newest commit that is newer than the one the hosts run and 
 
 ### On satie
 
-The unit starts every day at 03:00, only if satie is awake and on the charger (`ConditionACPower=true`). A night satie slept or ran on battery is skipped, not caught up during the day. It holds a sleep inhibitor, so noctalia's idle suspend waits for it; closing the lid still suspends.
+The unit starts every day at 03:00, only if satie is awake and on the charger (`ConditionACPower=true`). A night satie slept or ran on battery is skipped, not caught up during the day. It holds a sleep inhibitor, so poco's idle suspend waits for it; closing the lid still suspends.
 
 The build runs as michele in a worktree of the checkout, `~/.local/state/auto-update/nixos`, detached at `main`, so it never touches the files you're working on:
 

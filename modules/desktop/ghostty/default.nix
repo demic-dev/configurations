@@ -9,7 +9,7 @@
 
     settings = {
       background-opacity = 0.85;
-      theme = "noctalia";
+      theme = "poco";
     };
 
     # settings = {

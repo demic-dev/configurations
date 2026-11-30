@@ -31,6 +31,11 @@
           name = "Default Profile";
           path = "9xls3g71.Default Profile";
 
+          # pocod writes poco.css into the profile's chrome/ folder, from the skin and accent.
+          userChrome = ''
+            @import "poco.css";
+          '';
+
           # about:config prefs, extracted from the live profile's prefs.js and
           # filtered down to genuine preferences: volatile runtime state (update
           # timestamps, telemetry counters/IDs, sync/fxaccounts secrets, install

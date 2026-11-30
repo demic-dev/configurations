@@ -317,6 +317,26 @@
         ]
       },
       "locked": {
+        "lastModified": 1795997242,
+        "narHash": "sha256-5k6/an8R6L1RU6yJ9aPoq3lc7OnPaWrg6cQM+JXvEr4=",
+        "ref": "refs/heads/main",
+        "rev": "770290ab03a8273fd780cfd0c35b6ad77af7d72b",
+        "revCount": 14,
+        "type": "git",
+        "url": "file:///home/michele/repos/poco"
+      },
+      "original": {
+        "type": "git",
+        "url": "file:///home/michele/repos/poco"
+      }
+    },
+    "poco-notes": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
         "lastModified": 1793123334,
         "narHash": "sha256-7iMfw57VqRMp2WHYuGAZ9NSz7K3SKjQNCwaebNgEs+M=",
         "owner": "demic-dev",
@@ -342,7 +362,8 @@
         "nixos-apple-silicon": "nixos-apple-silicon",
         "nixpkgs": "nixpkgs_3",
         "nvim": "nvim",
-        "poco-notes": "poco",
+        "poco": "poco",
+        "poco-notes": "poco-notes",
         "zen-browser": "zen-browser"
       }
     },

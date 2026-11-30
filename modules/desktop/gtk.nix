@@ -14,13 +14,12 @@
 
     colorScheme = "dark";
 
-    # noctalia renders the palette to noctalia.css and appends this import itself,
-    # clobbering home-manager's symlink; declaring it here makes its hook return early.
+    # pocod renders poco's colours to poco.css next to gtk.css, for the skin, theme and accent.
     gtk3.extraCss = ''
-      @import url("noctalia.css");
+      @import url("poco.css");
     '';
     gtk4.extraCss = ''
-      @import url("noctalia.css");
+      @import url("poco.css");
     '';
   };
 }

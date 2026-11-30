@@ -248,9 +248,9 @@ in
               idle=$((idle + 1))
             fi
           done | voice-pick | while IFS=$'\t' read -r kind text; do
-            # Through niri: its PATH has noctalia, and a command started like a bind outlives this script.
+            # run goes through niri, so the command outlives this script as a bind's would.
             case $kind in
-              heard) niri msg action spawn -- noctalia msg osd-show hourglass "$text" ;;
+              heard) notify-send -h byte:transient:1 -a Voice "$text" ;;
               run) niri msg action spawn-sh -- "$text" ;;
             esac
           done

@@ -51,8 +51,8 @@ workspace "spotify"
 spawn-sh-at-startup "sleep 2; exec ghostty --class=dev.michele.notes --working-directory=$HOME/notes -e nvim . 2>>$XDG_RUNTIME_DIR/ghostty-login.log"
 spawn-at-startup "bitwarden"
 spawn-sh-at-startup "sleep 2; exec ghostty --gtk-single-instance=false 2>>$XDG_RUNTIME_DIR/ghostty-login.log"
-// Noctalia starts with caffeine off and does not remember it; its IPC is not up before the sleep.
-spawn-sh-at-startup "sleep 3; noctalia msg caffeine-enable"
+// Espresso starts off and pocod doesn't remember it; pocod is up well before the sleep ends.
+spawn-sh-at-startup "sleep 3; poco espresso.set mode=1"
 
 blur {
     passes 2
@@ -83,11 +83,6 @@ window-rule {
 }
 
 window-rule {
-    match app-id="dev.noctalia.Noctalia"
-    open-floating true
-}
-
-window-rule {
     match app-id="^dev\\.michele\\.notes$"
     open-on-workspace "notes"
     open-fullscreen true
@@ -109,25 +104,10 @@ window-rule {
     open-on-workspace "spotify"
 }
 
-// Noctalia asks for blur over ext-background-effect; these rules only opt its
-// surfaces out of the cheap xray path so panels blur what is actually behind them.
-layer-rule {
-    match namespace="^noctalia-(bar-.+|notification|dock|panel|attached-panel|osd|window-switcher)$"
-
-    background-effect {
-        xray false
-    }
-}
-
-layer-rule {
-    match namespace="^noctalia-backdrop"
-    place-within-backdrop true
-}
-
 binds {
-    Mod+Return repeat=false { spawn "ghostty"; }
+    Mod+T repeat=false { spawn "ghostty"; }
     // niri can't spawn into the focused column, so pull the new column into it once it maps.
-    Mod+Shift+Return repeat=false { spawn-sh "ghostty & sleep 0.4 && niri msg action consume-or-expel-window-left"; }
+    Mod+Shift+T repeat=false { spawn-sh "ghostty & sleep 0.4 && niri msg action consume-or-expel-window-left"; }
     Mod+E repeat=false { spawn "pcmanfm"; }
     Mod+M repeat=false { spawn "zen-beta"; }
     Mod+S repeat=false { spawn "spotifast"; }
@@ -138,12 +118,10 @@ binds {
     Ctrl+Print { screenshot-screen; }
     Alt+Print { screenshot-window; }
 
-    Mod+L { spawn "noctalia" "msg" "session" "lock"; }
-    Mod+Space { spawn "noctalia" "msg" "panel-toggle" "launcher"; }
-    Mod+Period { show-hotkey-overlay; }
+    Mod+Shift+Slash { show-hotkey-overlay; }
 
-    Mod+C { close-window; }
-    Mod+V { toggle-window-floating; }
+    Mod+Q { close-window; }
+    Mod+Shift+V { toggle-window-floating; }
     Mod+F { fullscreen-window; }
     Mod+O repeat=false { toggle-overview; }
     Mod+R { switch-preset-column-width; }
@@ -185,20 +163,11 @@ binds {
     Mod+Shift+9 { move-column-to-workspace 9; }
     Mod+Shift+0 { move-column-to-workspace 10; }
 
-    XF86AudioRaiseVolume allow-when-locked=true { spawn "noctalia" "msg" "volume-up"; }
-    XF86AudioLowerVolume allow-when-locked=true { spawn "noctalia" "msg" "volume-down"; }
-    XF86AudioMute allow-when-locked=true { spawn "noctalia" "msg" "volume-mute"; }
     XF86AudioMicMute repeat=false { spawn "dictate"; }
-
-    XF86MonBrightnessUp allow-when-locked=true { spawn "noctalia" "msg" "brightness-up"; }
-    XF86MonBrightnessDown allow-when-locked=true { spawn "noctalia" "msg" "brightness-down"; }
-    Mod+XF86MonBrightnessUp allow-when-locked=true { spawn "noctalia" "msg" "keyboard-backlight-up"; }
-    Mod+XF86MonBrightnessDown allow-when-locked=true { spawn "noctalia" "msg" "keyboard-backlight-down"; }
-
-    XF86AudioNext allow-when-locked=true { spawn "noctalia" "msg" "media" "next"; }
-    XF86AudioPrev allow-when-locked=true { spawn "noctalia" "msg" "media" "previous"; }
-    XF86AudioPlay allow-when-locked=true { spawn "noctalia" "msg" "media" "toggle"; }
-    XF86AudioPause allow-when-locked=true { spawn "noctalia" "msg" "media" "toggle"; }
 
     Mod+Shift+E { quit; }
 }
+
+// poco's keys, layer rules, accent colours and animations, written by pocod from its settings.
+// Optional: at the very first login niri starts before pocod has written it, and reloads once it appears.
+include optional=true "poco.kdl"

@@ -1,12 +1,16 @@
 # Desktop on satie
 
-satie is an M1 MacBook on Asahi Linux with 8 GB of RAM, running niri with the Noctalia shell. This page covers the session, the workspaces, memory, and the hardware workarounds.
+satie is an M1 MacBook on Asahi Linux with 8 GB of RAM, running niri with the poco shell. This page covers the session, the workspaces, memory, and the hardware workarounds.
 
 ## Session
 
-The greeter is Noctalia's (`services.displayManager.noctalia-greeter` in `modules/desktop/noctalia.nix`). After login, niri starts with Noctalia as its bar, launcher and lock screen. Both are aspects with a system half and a home half in one file (`modules/desktop/niri/default.nix`, `modules/desktop/noctalia.nix`). niri's own config is `modules/desktop/niri/config.kdl`, linked into `~/.config/niri/`.
+The greeter is Noctalia's (`services.displayManager.noctalia-greeter` in `modules/desktop/noctalia-greeter.nix`), since poco has none yet. After login, niri starts, and the poco shell with it: its strip, palette, notifications, control center, lock screen, idle, polkit dialog and Settings window. poco comes from its own flake (`inputs.poco`, `/home/michele/repos/poco`), whose README is its manual. Its aspect is `modules/desktop/poco.nix`: home-manager starts `pocod` and the shell as user services of the graphical session. Noctalia's own home module stays in `modules/desktop/noctalia.nix`, commented out in `modules/hosts/satie/users.nix`.
 
-At login, niri starts the Bitwarden desktop app and opens two terminals, both fullscreen: nvim on `~/notes` in the notes workspace, and a plain Ghostty in term. Nothing else starts on its own. Three seconds after the session starts, caffeine is switched on (`modules/desktop/niri/config.kdl`), so the screen does not blank or lock on idle until it is switched off. Noctalia does not remember the state across restarts.
+niri's own config is `modules/desktop/niri/config.kdl`, linked into `~/.config/niri/`. It ends with `include optional=true "poco.kdl"`: pocod writes `~/.config/niri/poco.kdl` with poco's keys, its layer rules, the focus ring in the accent colour and the animations. niri reloads it when it changes. At the very first login it doesn't exist yet, so the include is optional, and niri loads it as soon as pocod writes it.
+
+poco's settings are `modules/desktop/poco/config.toml`, linked as `~/.config/poco/config.toml` and writable: the Settings window writes there, and its Make permanent button commits that folder to this repo. pocod also writes the colours other apps read, from the skin and accent: `poco.css` for GTK (`modules/desktop/gtk.nix`) and Zen (`modules/desktop/zen.nix`), the `poco` theme for Ghostty (`modules/desktop/ghostty/default.nix`), `pocorc` for zathura (`modules/hosts/satie/users.nix`), and qt5ct and qt6ct colours for Qt apps (`modules/desktop/poco.nix`).
+
+At login, niri starts the Bitwarden desktop app and opens two terminals, both fullscreen: nvim on `~/notes` in the notes workspace, and a plain Ghostty in term. Nothing else starts on its own. Three seconds after the session starts, Espresso is switched on (`poco espresso.set mode=1` in `modules/desktop/niri/config.kdl`), so the screen does not blank or lock on idle until it is switched off in the control center. pocod does not remember the state across restarts.
 
 Both terminals start two seconds after the session. Started together with it, Ghostty exits without an error. Their logs go to `$XDG_RUNTIME_DIR/ghostty-login.log`.
 
@@ -27,10 +31,24 @@ The notes terminal is told apart from other Ghostty windows by its app-id, set w
 
 Mod+S starts spotifast, a Spotify client, from nixpkgs.
 
+## Keys
+
+poco's keys come from `poco.kdl`: Mod+Space the palette, Mod+N and Mod+C the notifications and controls, Mod+B the strip, Mod+Period the player, Mod+Escape the session menu, Mod+L lock, Mod+D do not disturb, Mod+Z and Mod+Shift+Z undo and redo, Mod+Return, Mod+Shift+Return and Mod+BackSpace for the newest notification, and the volume, brightness and media keys. The keys they took moved in `modules/desktop/niri/config.kdl`:
+
+| Key | Now | Was on |
+|---|---|---|
+| Mod+T | Ghostty | Mod+Return |
+| Mod+Shift+T | Ghostty in the focused column | Mod+Shift+Return |
+| Mod+Q | close the window | Mod+C |
+| Mod+Shift+V | float the window | Mod+V |
+| Mod+Shift+Slash | niri's hotkey overlay | Mod+Period |
+
+Print, Ctrl+Print, Alt+Print and Mod+Shift+W still take screenshots with niri and satty: poco's capture bar can't capture yet.
+
 <details>
 <summary>Why not a lighter compositor?</summary>
 
-niri and Noctalia together use about 160 MB, around 6% of what a session uses. sway with waybar would save about 100 MB, which isn't worth a different way of working. A switch would be about behaviour (scrolling vs tiling, multiple monitors), not memory.
+niri and Noctalia together used about 160 MB, around 6% of what a session uses. sway with waybar would save about 100 MB, which isn't worth a different way of working. A switch would be about behaviour (scrolling vs tiling, multiple monitors), not memory.
 
 </details>
 
@@ -60,7 +78,7 @@ The list is `modules/desktop/voice-commands.tsv`, installed as `~/.config/voice/
 
 The line is picked by OneJev 1.6 0.8B (Q8_0 GGUF, 812 MB), a small model trained to answer a multiple-choice question with a single letter, run by llama.cpp's `llama-server`. `voice-pick` starts the server when the listening starts and stops it at the end; it holds up to 1.8 GB of memory in between. The model runs on the GPU through Vulkan, where a pick takes about one second against 1.5 on the CPU, so `modules/desktop/dictation.nix` builds llama.cpp with `vulkanSupport`. For each sentence `voice-pick` sends the transcript and the descriptions, and reads the probability the model gives to each letter. The model never writes a command: what runs is the text of the chosen line, started through `niri msg action spawn-sh`, the way a key bind starts it. Everything stays on satie.
 
-The feedback is Noctalia's OSD. Its "microphone active" popup shows when the listening starts, and once a sentence is transcribed `voice` shows the transcript in a popup of its own (`noctalia msg osd-show`), which stays up while the model picks.
+Once a sentence is transcribed, `voice` shows the transcript as a transient notification, which poco shows as a toast and keeps out of the history.
 
 Nothing runs when the model gives the "none of these" line a probability above 0.15, or when that line is the best one. The probability of the best line is not what decides: two lines that fit about equally ("go to the terminal" against "the first terminal") split it between them, while a sentence that is no command always puts weight on "none of these". The limit (`voiceNoneMax`), the pause (`voicePauseSeconds`), the silence that ends the listening (`voiceIdleSeconds`) and the model (`voiceModel`) are at the top of `modules/desktop/dictation.nix`.
 

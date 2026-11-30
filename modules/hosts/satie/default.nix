@@ -19,7 +19,7 @@ in
       tailscale
       desktop
       niri
-      noctalia
+      noctalia-greeter
       
       # users
       michele

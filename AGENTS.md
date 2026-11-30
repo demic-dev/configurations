@@ -10,7 +10,7 @@ My personal NixOS configuration: one dendritic flake for all my machines.
   Calibre-Web, Hugo, static files; Ghost configured but off). Encrypted ZFS with remote unlock in
   the initrd (port 2222), tmpfs root + impermanence. nginx is tailnet-only by default: a public vhost
   opts in with `allow all; ssl_verify_client on;` (Cloudflare only). SSH is OpenSSH, keys only, open on the tailnet only.
-- **`satie`**: aarch64-linux Apple-Silicon (Asahi) laptop. niri + noctalia desktop.
+- **`satie`**: aarch64-linux Apple-Silicon (Asahi) laptop. niri + poco desktop.
 
 Both are aarch64. Don't build x86_64 outputs locally.
 
@@ -29,7 +29,7 @@ A file under `modules/` does one of two things:
 2. **Assembles a host**: `modules/hosts/<host>/default.nix` lists the aspects that machine runs.
    This is the only toggle surface: the import *is* the switch, there are no `enable` flags.
    One exception: modules from other flakes keep their own `enable` option, as
-   `modules/services/poco.nix` does with poco's `services.poco.enable`.
+   `modules/desktop/poco.nix` does with poco's `programs.poco.enable`.
 
 `env.nix` holds shared settings (`cloudSettings`, `userSettings.<host>`) and is threaded into
 modules via `specialArgs`/`extraSpecialArgs` as `env`. Values under `secrets/sensitive/*.age`
@@ -42,7 +42,7 @@ env.nix                shared settings, passed as `env`
 modules/hosts/<host>/  default.nix (nixosConfigurations, aspect list, host basics),
                        hardware.nix/zfs.nix (<host>-hardware), network/users/… (<host> aspect)
 modules/base/          every host: core, michele, ssh, tailscale, impermanence
-modules/desktop/       niri, noctalia, gtk, xdg, zen, ghostty, …
+modules/desktop/       niri, poco, gtk, xdg, zen, ghostty, …
 modules/dev/           git, fish (incl. `update`), nvim, agent, claude, opencode
 modules/services/      one file per service, plus tailnet-server
 secrets/               agenix + git-agecrypt (see docs/secrets.md)

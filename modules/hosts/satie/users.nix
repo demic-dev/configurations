@@ -89,7 +89,8 @@ in
           fish
           # hister
           niri
-          noctalia
+          # noctalia
+          poco
           nvim
           gtk
           pcmanfm
@@ -155,7 +156,7 @@ in
               selection-clipboard = "clipboard";
               recolor = true;
             };
-            extraConfig = "include noctaliarc";
+            extraConfig = "include pocorc";
           };
 
           bash.enable = true;
