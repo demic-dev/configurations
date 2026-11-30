@@ -12,7 +12,7 @@
         settings = "/home/michele/nixos/modules/desktop/poco";
       };
 
-      # The palette opens terminal apps, and Make permanent its diff, through xdg-terminal-exec.
+      # The palette opens terminal apps through xdg-terminal-exec.
       home.packages = [ pkgs.xdg-terminal-exec ];
       xdg.configFile."xdg-terminals.list".text = ''
         com.mitchellh.ghostty.desktop

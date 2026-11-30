@@ -317,11 +317,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796024358,
-        "narHash": "sha256-mLCHfX0jDWmpJLfSLmcMOq5zkX1uZJLYQI58BmTZIOU=",
+        "lastModified": 1796026520,
+        "narHash": "sha256-yNfRkDv+31rKBkhWvyNk7pose+SsypouH/dg/fSvK5g=",
         "ref": "refs/heads/main",
-        "rev": "2166dd871ddd696c51e3bcb10ed1df65488f908f",
-        "revCount": 26,
+        "rev": "c581c09fed3b4b459426a5ae8df3b5d392b87db7",
+        "revCount": 35,
         "type": "git",
         "url": "file:///home/michele/repos/poco"
       },
