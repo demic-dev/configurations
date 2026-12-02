@@ -40,11 +40,11 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     poco = {
-      url = "git+file:///home/michele/repos/poco";
+      url = "github:demic-dev/poco";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     poco-notes = {
-      url = "github:demic-dev/poco";
+      url = "github:demic-dev/poco-notes";
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };
