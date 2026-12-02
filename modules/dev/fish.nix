@@ -74,7 +74,8 @@ in
               set -a args --build-host $_flag_build
             end
             if test $deploy = ${host}
-              set -a args --sudo
+              # run0 asks through polkit, so on a desktop poco's dialog takes the password; without polkit it can't ask at all.
+              set -a args ${if osConfig.security.polkit.enable then "--elevate run0" else "--sudo"}
             else
               # sudo on the target has no terminal to prompt on, so the password is asked here and piped over ssh.
               set -a args --target-host $deploy --ask-sudo-password

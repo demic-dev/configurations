@@ -1,5 +1,11 @@
 { ... }:
 {
+  # pkexec runs the command with PATH=/usr/sbin:/usr/bin:/sbin:/bin:/root/bin, which holds almost
+  # nothing on NixOS: /root/bin brings the system's commands.
+  flake.nixosModules.poco = {
+    systemd.tmpfiles.rules = [ "L /root/bin - - - - /run/current-system/sw/bin" ];
+  };
+
   flake.homeModules.poco =
     { inputs, pkgs, ... }:
     {
@@ -11,6 +17,9 @@
         enable = true;
         settings = "/home/michele/nixos/modules/desktop/poco";
       };
+
+      # sudo goes through polkit, so poco's admin dialog asks for the password and shows the command.
+      programs.fish.shellAliases.sudo = "pkexec --keep-cwd";
 
       # The palette opens terminal apps through xdg-terminal-exec.
       home.packages = [ pkgs.xdg-terminal-exec ];

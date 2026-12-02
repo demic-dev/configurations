@@ -23,6 +23,7 @@ Builds and deploys a host with `nixos-rebuild`, from the flake at `configPath` i
 | `-m`, `--mode` | `switch` | `nixos-rebuild` action: `boot`, `test`, `build` and the others |
 
 Other arguments go to `nixos-rebuild` unchanged.
+On a host with polkit, such as satie, `update` switches through `run0`, so the desktop's polkit dialog asks for the password; on a host without polkit it uses sudo.
 When the target is another host, `update` asks for its sudo password here and passes it over ssh.
 Remote builds and deploys use substitutes.
 

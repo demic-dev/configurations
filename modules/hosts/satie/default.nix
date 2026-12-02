@@ -19,6 +19,7 @@ in
       tailscale
       desktop
       niri
+      poco
       noctalia-greeter
       
       # users
