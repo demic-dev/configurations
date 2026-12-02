@@ -152,6 +152,13 @@ in
           set -g theme_display_screen yes
           set -g theme_display_cmd_duration yes
 
+          # fish reads its completion directories from XDG_DATA_DIRS only at startup: pick up a dev shell's as direnv loads it.
+          function __direnv_completions --on-variable XDG_DATA_DIRS
+            for dir in (string split : -- $XDG_DATA_DIRS)/fish/vendor_completions.d
+              test -d $dir; and not contains -- $dir $fish_complete_path; and set -g fish_complete_path $dir $fish_complete_path
+            end
+          end
+
           function motd --on-event fish_prompt
             test "$MOTD$MOTD_LOGO" = "$__motd_shown"; and return
             set -g __motd_shown "$MOTD$MOTD_LOGO"

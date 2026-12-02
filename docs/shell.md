@@ -238,6 +238,10 @@ That happens on every `cd` into the project, on a move from one project straight
 Leaving a project, or loading one without `MOTD`, prints nothing.
 `nix develop` and `nix-shell` start bash, which has no such hook.
 
+A dev shell's fish completions work the same way: a package in the shell ships `share/fish/vendor_completions.d/<command>.fish`, and the dev shell puts that `share` directory on `XDG_DATA_DIRS`.
+fish reads its completion directories from `XDG_DATA_DIRS` only at startup, so the fish function `__direnv_completions` in `modules/dev/fish.nix` adds the new ones each time direnv changes that variable.
+They stay on the list after leaving the project, until the terminal closes.
+
 This repository has its own dev shell in `shell.nix`, loaded by `.envrc` with `use nix`, which `flake.nix` also exposes as `devShells.default`.
 Its `MOTD` lists the scripts in `scripts/`, and its `MOTD_LOGO` is a snowflake.
 Run `direnv allow` once in the checkout to enable it.
