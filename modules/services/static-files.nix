@@ -17,11 +17,19 @@ in
     path = [ pkgs.nix pkgs.git ];
     startAt = "*:0/5";
     environment.HOME = "/var/lib/static-files";
+    # GitHub sometimes resets the connection. Two retries 30 s apart, then the start limit fails
+    # the unit and the failure mail goes out. The 2 min window stays clear of the 5 min timer.
+    startLimitBurst = 3;
+    startLimitIntervalSec = 120;
     serviceConfig = {
       Type = "oneshot";
       User = "static-files";
       Group = "static-files";
       StateDirectory = "static-files";
+      Restart = "on-failure";
+      RestartSec = 30;
+      # The default mode passes through the failed state on each restart, which triggers OnFailure=.
+      RestartMode = "direct";
 
       # Evaluates code from GitHub every 5 minutes; the build itself runs in the nix-daemon's sandbox.
       ProtectSystem = "strict";

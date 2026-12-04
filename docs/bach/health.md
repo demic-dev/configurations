@@ -32,7 +32,7 @@ The three timer jobs only exit non-zero. The mail comes from the `OnFailure=` dr
 
 A drop-in in `/etc/systemd/system/service.d/` adds `OnFailure=notify-mail@%n.service` to every system service. systemd has this top-level drop-in folder, but NixOS has no option for it, so the file comes from a package in `systemd.packages`. When a unit fails, `notify-mail@<unit>.service` mails its name and the last 50 lines of `systemctl status`.
 
-A service with `Restart=` only fails once systemd gives up restarting it, so a crash loop sends one mail. A timer job that fails on every run would send one per run, so the mail unit sends at most one mail per unit per day. It keeps a stamp per unit in `/run/notify-mail/`, which a reboot clears.
+A service with `Restart=` passes through the failed state on every restart, so each crash triggers `OnFailure=`. With `RestartMode=direct` it skips that state and only fails once it hits its start limit: `cv-resume` in `modules/services/static-files.nix` retries twice, 30 s apart, before its mail. A timer job that fails on every run would send one per run, so the mail unit sends at most one mail per unit per day. It keeps a stamp per unit in `/run/notify-mail/`, which a reboot clears.
 
 The mail unit itself has an empty `OnFailure=`, so a failing mail doesn't start a mail about itself.
 
