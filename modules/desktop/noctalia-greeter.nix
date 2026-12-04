@@ -1,4 +1,4 @@
-# The login screen. poco has no greeter yet, so noctalia keeps this part on satie.
+# Noctalia's login screen, the alternative to poco's (programs.poco.greeter in poco.nix).
 { ... }:
 {
   flake.nixosModules.noctalia-greeter =

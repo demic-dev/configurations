@@ -20,7 +20,7 @@ in
       desktop
       niri
       poco
-      noctalia-greeter
+      # noctalia-greeter
       
       # users
       michele

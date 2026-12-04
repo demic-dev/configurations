@@ -1,9 +1,17 @@
 { ... }:
 {
   flake.nixosModules.poco =
-    { inputs, pkgs, ... }:
+    { config, env, inputs, pkgs, ... }:
     {
-      imports = [ inputs.poco.inputs.tether.nixosModules.default ];
+      imports = [
+        inputs.poco.nixosModules.default
+        inputs.poco.inputs.tether.nixosModules.default
+      ];
+
+      programs.poco.greeter = {
+        enable = true;
+        user = env.userSettings.${config.networking.hostName}.user;
+      };
 
       # pkexec runs the command with PATH=/usr/sbin:/usr/bin:/sbin:/bin:/root/bin, which holds almost
       # nothing on NixOS: /root/bin brings the system's commands.
