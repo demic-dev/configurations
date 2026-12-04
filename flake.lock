@@ -314,14 +314,15 @@
       "inputs": {
         "nixpkgs": [
           "nixpkgs"
-        ]
+        ],
+        "tether": "tether"
       },
       "locked": {
-        "lastModified": 1796206744,
-        "narHash": "sha256-ncTb9N0tFpj5yAMzDql9fzQwZfz/4HfQHUFM9x7LZCE=",
+        "lastModified": 1796388846,
+        "narHash": "sha256-Zsc9olFBhpUE5TVzU7kIhhA3I4QYHP5UbXZfwHTME14=",
         "owner": "demic-dev",
         "repo": "poco",
-        "rev": "17477325f2f06b88b690e80bc01261aaef57d953",
+        "rev": "2ae3d12ff1f52af2fd293c2aa77f732959bdf162",
         "type": "github"
       },
       "original": {
@@ -365,6 +366,27 @@
         "poco": "poco",
         "poco-notes": "poco-notes",
         "zen-browser": "zen-browser"
+      }
+    },
+    "tether": {
+      "inputs": {
+        "nixpkgs": [
+          "poco",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796365345,
+        "narHash": "sha256-hOfybVRIx8y5Zjq98c/gOo7IBAplQA1QgWqmi8QHXvg=",
+        "owner": "zackb",
+        "repo": "tether",
+        "rev": "8596d8283f9287966a5ffd19065f8a5ed136552d",
+        "type": "github"
+      },
+      "original": {
+        "owner": "zackb",
+        "repo": "tether",
+        "type": "github"
       }
     },
     "zen-browser": {

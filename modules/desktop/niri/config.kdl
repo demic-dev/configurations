@@ -38,7 +38,8 @@ cursor {
 
 prefer-no-csd
 
-// Only the Print binds save here; Mod+Shift+W lets satty write the annotated copy.
+// Only Ctrl+Print saves here; Mod+Shift+W lets satty write the annotated copy. Print, Alt+Print
+// and Mod+Shift+P belong to poco's capture, in poco.kdl.
 screenshot-path "~/Pictures/Screenshots/screenshot-%Y-%m-%d_%H-%M-%S.png"
 
 workspace "term"
@@ -114,9 +115,7 @@ binds {
     Mod+Shift+M repeat=false { spawn "proton-authenticator"; }
     // Same UI, wrapped to hand the capture to satty first.
     Mod+Shift+W repeat=false { spawn "screenshot"; }
-    Print { screenshot; }
     Ctrl+Print { screenshot-screen; }
-    Alt+Print { screenshot-window; }
 
     Mod+Shift+Slash { show-hotkey-overlay; }
 
@@ -138,7 +137,6 @@ binds {
     Mod+Ctrl+K { move-window-up; }
     Mod+Ctrl+J { move-window-down; }
 
-    Mod+Shift+P { set-column-width "-10%"; }
     Mod+Shift+N { set-column-width "+10%"; }
 
     Mod+1 { focus-workspace "term"; }

@@ -1,10 +1,26 @@
 { ... }:
 {
-  # pkexec runs the command with PATH=/usr/sbin:/usr/bin:/sbin:/bin:/root/bin, which holds almost
-  # nothing on NixOS: /root/bin brings the system's commands.
-  flake.nixosModules.poco = {
-    systemd.tmpfiles.rules = [ "L /root/bin - - - - /run/current-system/sw/bin" ];
-  };
+  flake.nixosModules.poco =
+    { inputs, pkgs, ... }:
+    {
+      imports = [ inputs.poco.inputs.tether.nixosModules.default ];
+
+      # pkexec runs the command with PATH=/usr/sbin:/usr/bin:/sbin:/bin:/root/bin, which holds almost
+      # nothing on NixOS: /root/bin brings the system's commands.
+      systemd.tmpfiles.rules = [ "L /root/bin - - - - /run/current-system/sw/bin" ];
+
+      # The iPhone in Settings › Phone, through Tether: BlueZ's experimental mode and the
+      # adapter's hands-free class for messages and notifications, Avahi publishing and TCP 5134
+      # for Wi-Fi. poco's package leaves out Tether's own pairing dialog, so pairing shows in
+      # poco; Tether's default package would bring the dialog back.
+      programs.tether = {
+        enable = true;
+        package = inputs.poco.packages.${pkgs.stdenv.hostPlatform.system}.tether;
+        bluetooth.enable = true;
+        wifi.enable = true;
+        wifi.openFirewall = true;
+      };
+    };
 
   flake.homeModules.poco =
     { inputs, pkgs, ... }:
@@ -16,6 +32,8 @@
       programs.poco = {
         enable = true;
         settings = "/home/michele/nixos/modules/desktop/poco";
+        # tetherd as a user service, for the phone and the AirPods extras.
+        phone.enable = true;
       };
 
       # sudo goes through polkit, so poco's admin dialog asks for the password and shows the command.

@@ -6,6 +6,8 @@ satie is an M1 MacBook on Asahi Linux with 8 GB of RAM, running niri with the po
 
 The greeter is Noctalia's (`services.displayManager.noctalia-greeter` in `modules/desktop/noctalia-greeter.nix`), since poco has none yet. After login, niri starts, and the poco shell with it: its strip, palette, notifications, control center, lock screen, idle, polkit dialog and Settings window. poco comes from its own flake (`inputs.poco`, [demic-dev/poco](https://github.com/demic-dev/poco)), whose README is its manual. Its aspect is `modules/desktop/poco.nix`: home-manager starts `pocod` and the shell as user services of the graphical session. `sudo` typed in fish is an alias for `pkexec --keep-cwd`, so poco's polkit dialog asks for the password and shows the full command; `command sudo` reaches the real one. `update` asks through the same dialog, since it runs nixos-rebuild with `--elevate run0` on a host with polkit. pkexec gives the command the PATH `/usr/sbin:/usr/bin:/sbin:/bin:/root/bin`, so a tmpfiles rule links `/root/bin` to `/run/current-system/sw/bin`. Noctalia's own home module stays in `modules/desktop/noctalia.nix`, commented out in `modules/hosts/satie/users.nix`.
 
+The iPhone pairs through Tether, an iOS app and a daemon (`tetherd`): poco's Settings › Phone, the phone's notifications and messages, and the AirPods' battery per bud and listening mode. `modules/desktop/poco.nix` imports Tether's NixOS module from poco's own input (`inputs.poco.inputs.tether`) and gives it poco's `tether` package, which leaves out Tether's pairing dialog so that pairing shows in poco. The module turns on BlueZ's experimental interfaces and sets the adapter's class to hands-free (`tether-btclass@hci0`), which messages and notifications over Bluetooth need, and lets Avahi publish user services and opens TCP 5134 for the Wi-Fi link. home-manager's `programs.poco.phone.enable` runs `tetherd` as a user service. Over Bluetooth alone the phone sends notifications and messages; files and the clipboard go over Wi-Fi and need the Tether app running on the phone. Bluetooth gives the phone's battery only in 20 % steps, and Wi-Fi gives none.
+
 niri's own config is `modules/desktop/niri/config.kdl`, linked into `~/.config/niri/`. It ends with `include optional=true "poco.kdl"`: pocod writes `~/.config/niri/poco.kdl` with poco's keys, its layer rules, the focus ring in the accent colour and the animations. niri reloads it when it changes. At the very first login it doesn't exist yet, so the include is optional, and niri loads it as soon as pocod writes it.
 
 poco's settings are `modules/desktop/poco/config.toml`, linked as `~/.config/poco/config.toml` and writable: the Settings window writes there, and its Make permanent button commits that folder to this repo. pocod also writes the colours other apps read, from the skin and accent: `poco.css` for GTK (`modules/desktop/gtk.nix`) and Zen (`modules/desktop/zen.nix`), the `poco` theme for Ghostty (`modules/desktop/ghostty/default.nix`), `pocorc` for zathura (`modules/hosts/satie/users.nix`), and qt5ct and qt6ct colours for Qt apps (`modules/desktop/poco.nix`).
@@ -33,7 +35,7 @@ Mod+S starts spotifast, a Spotify client, from nixpkgs.
 
 ## Keys
 
-poco's keys come from `poco.kdl`: Mod+Space the palette, Mod+N and Mod+C the notifications and controls, Mod+B the strip, Mod+Period the player, Mod+Escape the session menu, Mod+L lock, Mod+D do not disturb, Mod+Z and Mod+Shift+Z undo and redo, Mod+Return, Mod+Shift+Return and Mod+BackSpace for the newest notification, and the volume, brightness and media keys. The keys they took moved in `modules/desktop/niri/config.kdl`:
+poco's keys come from `poco.kdl`: Mod+Space the palette, Mod+N and Mod+C the notifications and controls, Mod+B the strip, Mod+Period the player, Mod+Escape the session menu, Mod+L lock, Mod+D do not disturb, Mod+Z and Mod+Shift+Z undo and redo, Mod+Return, Mod+Shift+Return and Mod+BackSpace for the newest notification or screenshot, Print for the capture bar, Shift+Print and Mod+Shift+S for a region, Alt+Print for the focused window, Mod+Shift+R to start and stop a recording, Mod+Shift+P to pause it and Mod+Shift+C to copy its path, and the volume, brightness and media keys. The keys they took moved in `modules/desktop/niri/config.kdl`:
 
 | Key | Now | Was on |
 |---|---|---|
@@ -43,7 +45,7 @@ poco's keys come from `poco.kdl`: Mod+Space the palette, Mod+N and Mod+C the not
 | Mod+Shift+V | float the window | Mod+V |
 | Mod+Shift+Slash | niri's hotkey overlay | Mod+Period |
 
-Print, Ctrl+Print, Alt+Print and Mod+Shift+W still take screenshots with niri and satty: poco's capture bar can't capture yet.
+Ctrl+Print still takes a screenshot of the screen with niri, saved to `screenshot-path`, and Mod+Shift+W opens niri's selection and hands the shot to satty. Mod+Shift+P no longer narrows the column; Mod+Shift+N still widens it.
 
 <details>
 <summary>Why not a lighter compositor?</summary>
