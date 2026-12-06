@@ -3,14 +3,41 @@ theme = "dark"
 skin = "glass"
 accent = "#9DB4FF"
 keys = "mac"
+motion = "full"
 
 [espresso]
-lock = true
+lock = false
 
 [notifications]
 toast = 6
 
 [idle]
 suspend = 300
+
+[characters]
+languages = ["en", "it"]
+skin_tone = "none"
+tips = true
+
+[control]
+hidden = []
+order = ["wifi", "bt", "dnd", "power", "espresso", "night", "volume", "mic", "brightness", "media"]
+
+[pointer]
+size = 24
+style = "skin"
+hide_still = 3
+fill = "#0B0C0F"
+outline = "#0B0C0F"
+
+[windows]
+switcher = "mod"
+hot_corner = false
+
+[palette]
+off = ["!"]
+
+[phone]
+messages = true
 # poco's settings, linked as ~/.config/poco/config.toml. The Settings window writes here and
 # keeps these comments; Make permanent commits this folder. Unset keys use poco's defaults.
