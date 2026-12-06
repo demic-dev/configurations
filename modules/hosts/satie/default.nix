@@ -27,6 +27,7 @@ in
       agent
       claude
       opencode
+      pi
 
       # services
       ssh

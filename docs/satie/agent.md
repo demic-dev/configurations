@@ -1,6 +1,6 @@
 # Agent user on satie
 
-Coding agents run on satie as one user, `agent`, so an agent only reaches the files it's been given. This page covers that user, how access is granted, how a harness is added, and the same user on bach (`modules/dev/agent.nix`, `modules/dev/claude.nix`, `modules/dev/opencode.nix`).
+Coding agents run on satie as one user, `agent`, so an agent only reaches the files it's been given. This page covers that user, how access is granted, how a harness is added, and the same user on bach (`modules/dev/agent.nix`, `modules/dev/claude.nix`, `modules/dev/opencode.nix`, `modules/dev/pi.nix`).
 
 ## The user
 
@@ -12,6 +12,7 @@ Every harness runs as `agent`, in the same home, so they share one global `AGENT
 |---|---|---|
 | Claude Code | `claude` | `modules/dev/claude.nix` |
 | opencode | `opencode` | `modules/dev/opencode.nix` |
+| Pi | `pi` | `modules/dev/pi.nix` |
 
 michele runs a harness through its wrapper on the `PATH`, which calls `sudo -u agent`. A sudo rule per harness lets michele do that without a password, for that harness's binary only. `TERM` and `COLORTERM` pass through.
 
@@ -24,7 +25,7 @@ They would read and write everything michele can: notes, `~/.ssh`, the password 
 
 </details>
 
-`agent`'s home-manager config (`modules/dev/agent.nix`) has git, direnv and two global skills under `~/.claude/skills/`: `dev-shell` (`modules/dev/agent/dev-shell/SKILL.md`), which creates a project's dev shell or adds a `MOTD` to it (see `docs/shell.md`), and `agents-file` (see "Global instructions"). opencode reads Claude Code's skill folder too, so one copy serves both.
+`agent`'s home-manager config (`modules/dev/agent.nix`) has git, direnv and two global skills under `~/.claude/skills/`: `dev-shell` (`modules/dev/agent/dev-shell/SKILL.md`), which creates a project's dev shell or adds a `MOTD` to it (see `docs/shell.md`), and `agents-file` (see "Global instructions"). opencode reads Claude Code's skill folder directly, and Pi gets it through its settings (`modules/dev/pi.nix`), so one copy serves all three.
 
 ## Add a harness
 
@@ -66,6 +67,10 @@ The repositories belong to michele, so git and Nix refuse to work in them as ano
 
 opencode's global config (`~/.config/opencode/opencode.json` in `agent`'s home) turns off update checks, since Nix owns the version, and session sharing to opencode's servers. It sets no model or provider: the login and the model choice are made by hand, and the credentials stay in `agent`'s home.
 
+## Pi
+
+Pi's global config (`~/.pi/agent/settings.json` in `agent`'s home) adds the shared skills folder. The Nix package skips Pi's latest-version check, since Nix owns the version. No model or provider is set: the login and the model choice are made by hand, and the credentials stay in `agent`'s home.
+
 ## Global instructions
 
 One `AGENTS.md` holds the rules every agent session follows, in any folder: `modules/dev/agent/AGENTS.md`. A folder's own `AGENTS.md` is loaded after it and wins where the two disagree. It's linked into `agent`'s home at the path each harness reads:
@@ -74,6 +79,7 @@ One `AGENTS.md` holds the rules every agent session follows, in any folder: `mod
 |---|---|
 | Claude Code | `~/.claude/CLAUDE.md` (`modules/dev/claude.nix`) |
 | opencode | `~/.config/opencode/AGENTS.md` (`modules/dev/opencode.nix`) |
+| Pi | `~/.pi/agent/AGENTS.md` (`modules/dev/pi.nix`) |
 
 The links point at the checkout, `/home/michele/repos/nixos/modules/dev/agent/AGENTS.md`, not at the store, so an edit there applies to the next session without a rebuild. `agent` reads it through the group `repos`.
 

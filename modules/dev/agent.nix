@@ -36,7 +36,7 @@ in
         # "*" and not "/home/michele/repos/*": Nix's libgit2 ignores the path wildcard.
         programs.git.settings.safe.directory = "*";
 
-        # opencode reads Claude Code's skill folder too.
+        # opencode reads this folder directly; modules/dev/pi.nix adds it to Pi's skill paths.
         home.file.".claude/skills/dev-shell/SKILL.md".source = ./agent/dev-shell/SKILL.md;
         home.file.".claude/skills/agents-file/SKILL.md".source = ./agent/agents-file/SKILL.md;
 
