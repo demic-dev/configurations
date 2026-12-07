@@ -37,6 +37,9 @@
     hardware.bluetooth = {
       enable = true;
       powerOnBoot = true;
+      # PipeWire reports headsets' battery through BlueZ's BatteryProviderManager1, which BlueZ
+      # only offers in experimental mode; poco shows it in the output list and warns at 10%.
+      settings.General.Experimental = true;
     };
 
     boot.extraModprobeConfig = ''

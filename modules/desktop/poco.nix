@@ -21,12 +21,12 @@
       # nothing on NixOS: /root/bin brings the system's commands.
       systemd.tmpfiles.rules = [ "L /root/bin - - - - /run/current-system/sw/bin" ];
 
-      # The iPhone in Settings › Phone, through Tether: BlueZ's experimental mode and the
-      # adapter's hands-free class for messages and notifications, Avahi publishing and TCP 5134
-      # for Wi-Fi. poco's package leaves out Tether's own pairing dialog, so pairing shows in
-      # poco; Tether's default package would bring the dialog back.
+      # Tether, for the iPhone in Settings › Phone: off until it has been tested more. On, it sets
+      # BlueZ's experimental mode and the adapter's hands-free class (messages, notifications),
+      # Avahi publishing and TCP 5134 (Wi-Fi). poco's package leaves out Tether's own pairing
+      # dialog, so pairing shows in poco; Tether's default package would bring the dialog back.
       programs.tether = {
-        enable = true;
+        enable = false;
         package = inputs.poco.packages.${pkgs.stdenv.hostPlatform.system}.tether;
         bluetooth.enable = true;
         wifi.enable = true;
@@ -44,8 +44,8 @@
       programs.poco = {
         enable = true;
         settings = "/home/michele/nixos/modules/desktop/poco";
-        # tetherd as a user service, for the phone and the AirPods extras.
-        phone.enable = true;
+        # tetherd as a user service, for the phone and the AirPods extras. Off with programs.tether above.
+        phone.enable = false;
       };
 
       # sudo goes through polkit, so poco's admin dialog asks for the password and shows the command.
