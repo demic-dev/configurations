@@ -11,10 +11,14 @@
         common.default = [ "gtk" ];
         # This user config shadows the system one that programs.niri writes, so niri's
         # screencast portal has to be repeated here or it falls back to plain gtk.
-        niri.default = [
-          "gnome"
-          "gtk"
-        ];
+        niri = {
+          default = [
+            "gnome"
+            "gtk"
+          ];
+          # poco's screen sharing dialog (programs.poco.portal in modules/desktop/poco.nix).
+          "org.freedesktop.impl.portal.ScreenCast" = [ "poco" ];
+        };
       };
       extraPortals = [ pkgs.xdg-desktop-portal-gtk ];
     };

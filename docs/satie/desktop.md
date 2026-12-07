@@ -12,6 +12,8 @@ niri's own config is `modules/desktop/niri/config.kdl`, linked into `~/.config/n
 
 poco's settings are `modules/desktop/poco/config.toml`, linked as `~/.config/poco/config.toml` and writable: the Settings window writes there, and its Make permanent button commits that folder to this repo. pocod also writes the colours other apps read, from the skin and accent: `poco.css` for GTK (`modules/desktop/gtk.nix`) and Zen (`modules/desktop/zen.nix`), the `poco` theme for Ghostty (`modules/desktop/ghostty/default.nix`), `pocorc` for zathura (`modules/hosts/satie/users.nix`), and qt5ct and qt6ct colours for Qt apps (`modules/desktop/poco.nix`).
 
+Screen sharing shows poco's dialog. `modules/desktop/poco.nix` adds poco's portal backend to `xdg.portal.extraPortals`, which puts it in the system profile, where xdg-desktop-portal looks for backends. The user's `niri-portals.conf`, written by `modules/desktop/xdg.nix`, decides which backend serves each interface, and it shadows the system one: it maps ScreenCast to poco and leaves the rest to GNOME's and GTK's portals.
+
 At login, niri starts the Bitwarden desktop app and opens two terminals, both fullscreen: nvim on `~/notes` in the notes workspace, and a plain Ghostty in term. Nothing else starts on its own. Three seconds after the session starts, Espresso is switched on (`poco espresso.set mode=1` in `modules/desktop/niri/config.kdl`), so the screen does not blank or lock on idle until it is switched off in the control center. pocod does not remember the state across restarts.
 
 Both terminals start two seconds after the session. Started together with it, Ghostty exits without an error. Their logs go to `$XDG_RUNTIME_DIR/ghostty-login.log`.
