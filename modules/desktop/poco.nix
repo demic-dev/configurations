@@ -13,10 +13,9 @@
         user = env.userSettings.${config.networking.hostName}.user;
       };
 
-      # poco's portal backend in the system profile, where xdg-desktop-portal looks for backends.
-      # The user's niri-portals.conf (modules/desktop/xdg.nix) decides which interfaces it serves.
-      # Not programs.poco.portal.enable: its Access mapping conflicts with programs.niri's.
-      xdg.portal.extraPortals = [ inputs.poco.packages.${pkgs.stdenv.hostPlatform.system}.pocod ];
+      # poco's file chooser, Open with, permission, account, background, print and screen sharing
+      # dialogs. A user-level portal config would hide this one, so home-manager writes none.
+      programs.poco.portal.enable = true;
 
       # pkexec runs the command with PATH=/usr/sbin:/usr/bin:/sbin:/bin:/root/bin, which holds almost
       # nothing on NixOS: /root/bin brings the system's commands.
