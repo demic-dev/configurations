@@ -58,7 +58,7 @@ niri and Noctalia together used about 160 MB, around 6% of what a session uses. 
 
 ## Dictation
 
-The microphone key on the function row (F5 without Fn, `XF86AudioMicMute`) starts dictation: a short sound, then recording. Recording stops after 1.5 seconds of silence, or on a second press of the key. A second sound marks the stop, and the whole clip is transcribed and typed at the cursor with `wtype`, followed by a space so the next dictation starts cleanly, and never by Enter. Mic mute has no key.
+The microphone key on the function row (F5 without Fn, `XF86AudioMicMute`) starts dictation: a short sound, then recording. Recording stops after 1.5 seconds of silence, or on a second press of the key. A second sound marks the stop, and the whole clip is transcribed and typed at the cursor with `wtype`, followed by a space so the next dictation starts cleanly, and never by Enter. Mic mute is mod+mute, from poco.
 
 Everything runs on satie, on the CPU. The model is Moonshine v2 Medium (Q8_0 GGUF, 296 MB) run with transcribe.cpp, built in the same file. It only loads while a clip is transcribed: a 10 second clip takes about 1.5 to 2 seconds and up to 640 MB of RAM. English only. The recording sits in `$XDG_RUNTIME_DIR` and is deleted afterwards.
 
