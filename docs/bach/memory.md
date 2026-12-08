@@ -1,6 +1,6 @@
 # Memory on bach
 
-bach has 8 GB of RAM and runs Immich, Nextcloud with OnlyOffice, Miniflux, calibre-web, and the Nix builds for both hosts. This page covers the settings that keep all of that from running out of memory.
+bach has 8 GB of RAM and runs Immich, Nextcloud with OnlyOffice, Miniflux, calibre-web, LibreTranslate, and the Nix builds for both hosts. This page covers the settings that keep all of that from running out of memory.
 
 ## Root filesystem
 
@@ -11,7 +11,7 @@ The root is a tmpfs, so every file written outside a ZFS dataset lives in RAM un
 | `rpool/local/tmp` | `/tmp` | emptied (`boot.tmp.cleanOnBoot`) |
 | `rpool/local/cache` | `/var/cache` | kept |
 
-Both sit under `rpool/local`, which sanoid doesn't snapshot and borg doesn't back up. The convention: `local` holds what can be rebuilt, `safe` holds what can't. Immich's ML models (about 1.4 GB) and borg's cache (`BORG_CACHE_DIR=/var/cache/borg`) live in `/var/cache`, so they survive reboots without ending up in backups.
+Both sit under `rpool/local`, which sanoid doesn't snapshot and borg doesn't back up. The convention: `local` holds what can be rebuilt, `safe` holds what can't. Immich's ML models (about 1.4 GB), LibreTranslate's models (`/var/cache/libretranslate`) and borg's cache (`BORG_CACHE_DIR=/var/cache/borg`) live in `/var/cache`, so they survive reboots without ending up in backups.
 
 The mounts in `modules/hosts/bach/hardware.nix` use `nofail`, so bach still boots if a dataset is missing, plus `x-systemd.before=local-fs.target`. `nofail` drops the ordering before `local-fs.target`, and without it a service could start writing into the tmpfs underneath before the dataset is mounted.
 
@@ -69,3 +69,9 @@ A build that needs more than 3 GiB fails inside the cgroup instead of pushing se
 ## Core dumps
 
 Core dumps aren't stored (`systemd.coredump.settings.Coredump.Storage = "none"` in `modules/hosts/bach/default.nix`). The default location, `/var/lib/systemd/coredump`, is on the tmpfs root, so a crash loop would fill RAM.
+
+## LibreTranslate
+
+Each LibreTranslate language pair is a separate model to download and load, so it installs only English, Italian, Spanish, French and Danish (`extraArgs.load-only` in `modules/services/libretranslate.nix`). It downloads models only on a start that finds fewer than two installed. To add a language, add its code to `load-only`, set `services.libretranslate.updateModels = true` for one deploy, then remove it.
+
+After the first deploy with these five languages, the service used 1.4 GiB of anonymous memory. Its cgroup is capped at `MemoryMax = "2G"` and `MemorySwapMax = "256M"` in `modules/services/libretranslate.nix`, so if it grows it is OOM-killed instead of Immich or Nextcloud, and systemd restarts it (`Restart = "on-failure"`).

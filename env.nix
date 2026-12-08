@@ -31,6 +31,7 @@
       static-files = {
         subdomain = "files";
       };
+      libretranslate.subdomain = "translate";
     };
   };
 

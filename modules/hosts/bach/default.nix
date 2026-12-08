@@ -33,6 +33,7 @@ in
       immich
       calibre
       miniflux
+      libretranslate
       hugo
       static-files
       docs

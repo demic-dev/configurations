@@ -21,6 +21,7 @@ Both are aarch64-linux, so either can build for the other without emulation. sat
 | calibre-web | the OPDS feed from the internet, the web UI on the tailnet |
 | Nextcloud, with OnlyOffice for documents | share links from the internet, the rest on the tailnet |
 | Miniflux | tailnet |
+| LibreTranslate | tailnet |
 | These docs | tailnet |
 
 Everything public goes through Cloudflare. Everything else is denied by nginx unless the request comes from the tailnet. [Network and exposure](bach/network.md) explains how.
