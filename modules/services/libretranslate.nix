@@ -36,6 +36,10 @@ in
     useACMEHost = fqdn;
     forceSSL = true;
   };
+
+  # The ids bach assigned on the first deploy, which own /var/cache/libretranslate.
+  users.users.libretranslate.uid = 996;
+  users.groups.libretranslate.gid = 992;
 }
   ;
 }
