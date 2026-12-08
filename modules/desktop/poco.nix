@@ -21,6 +21,9 @@
       # nothing on NixOS: /root/bin brings the system's commands.
       systemd.tmpfiles.rules = [ "L /root/bin - - - - /run/current-system/sw/bin" ];
 
+      # The fish alias sudo = pkexec needs the setuid wrapper, opt-in since NixOS 26.11.
+      security.polkit.enablePkexecWrapper = true;
+
       # Tether, for the iPhone in Settings › Phone: off until it has been tested more. On, it sets
       # BlueZ's experimental mode and the adapter's hands-free class (messages, notifications),
       # Avahi publishing and TCP 5134 (Wi-Fi). poco's package leaves out Tether's own pairing
