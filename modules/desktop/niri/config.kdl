@@ -1,7 +1,7 @@
 input {
     keyboard {
         xkb {
-            layout "us"
+            layout "us,it"
             options "compose:rwin"
         }
     }
@@ -17,6 +17,8 @@ input {
     }
 
     focus-follows-mouse
+    mouse {
+    }
 }
 
 output "eDP-1" {
@@ -25,10 +27,27 @@ output "eDP-1" {
 }
 
 layout {
-    gaps 8
-    border {
-        width 2
+    gaps 12
+    focus-ring {
+        width 3
+        active-color "#9DB4FF"
+        inactive-color "#00000000"
+        urgent-color "#FF9C8F"
     }
+    shadow {
+      on
+      softness 50
+      offset x=20 y=20
+      color "#00000073"
+    }
+    tab-indicator {
+      width 3
+      gap 6
+      corner-radius 2
+      active-color "#9DB4FF"
+    }
+    insert-hint { color "#9DB4FF59"; }
+    center-focused-column "on-overflow"
 }
 
 cursor {
@@ -56,14 +75,14 @@ spawn-sh-at-startup "sleep 2; exec ghostty --gtk-single-instance=false 2>>$XDG_R
 spawn-sh-at-startup "sleep 3; poco espresso.set mode=1"
 
 blur {
-    passes 2
+    passes 3
     offset 3.0
-    noise 0.03
-    saturation 1.0
+    noise 0.02
+    saturation 1.5
 }
 
 window-rule {
-    geometry-corner-radius 4
+    geometry-corner-radius 16
     clip-to-geometry true
     opacity 0.94
     // Without this, CSD windows get the border painted as a solid fill behind them,
@@ -74,6 +93,20 @@ window-rule {
         blur true
         xray false
     }
+}
+
+window-rule {
+  match is-active=false
+  shadow { color "#00000042"; }
+}
+
+window-rule {
+  match is-floating=true
+  background-effect { blur true; }
+}
+
+window-rule {
+  popups { geometry-corner-radius 12; }
 }
 
 // Ghostty alpha-blends its own background, so the window-wide opacity above would
@@ -110,7 +143,7 @@ binds {
     // niri can't spawn into the focused column, so pull the new column into it once it maps.
     Mod+Shift+T repeat=false { spawn-sh "ghostty & sleep 0.4 && niri msg action consume-or-expel-window-left"; }
     Mod+E repeat=false { spawn "pcmanfm"; }
-    Mod+M repeat=false { spawn "zen-beta"; }
+    Mod+Alt+M repeat=false { spawn "zen-beta"; }
     Mod+S repeat=false { spawn "spotifast"; }
     Mod+Shift+M repeat=false { spawn "proton-authenticator"; }
     // Same UI, wrapped to hand the capture to satty first.

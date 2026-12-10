@@ -4,12 +4,19 @@ skin = "glass"
 accent = "#9DB4FF"
 keys = "mac"
 motion = "full"
+frost = 0.7
+corners = "soft"
+density = "comfortable"
+text = 1.05
+font = ""
 
 [espresso]
-lock = false
+lock = true
+heat = false
 
 [notifications]
 toast = 6
+schedule = false
 
 [idle]
 suspend = 300
@@ -26,7 +33,7 @@ order = ["wifi", "bt", "dnd", "power", "espresso", "night", "volume", "mic", "br
 [pointer]
 size = 24
 style = "skin"
-hide_still = 3
+hide_still = 0
 fill = "#0B0C0F"
 outline = "#0B0C0F"
 
@@ -36,6 +43,10 @@ hot_corner = false
 
 [palette]
 off = ["!"]
+position = "top"
+width = "wide"
+preview = true
+web = true
 
 [phone]
 messages = true
@@ -44,8 +55,53 @@ messages = true
 countdown = 3
 
 [strip]
+mode = "hidden"
+edge = true
+segments = ["workspaces", "status", "clock", "media", "unread"]
+date = true
+screen = "primary"
+names = false
 
 [strip.tray]
 shown = ["Nextcloud", "spotifast"]
+
+[translate]
+url = ""
+languages = ["it", "en", "fr", "es", "da"]
+
+[define]
+dictionaries = ["ita-eng", "eng-ita", "wikdict:da-en", "wikdict:en-da", "wikdict:es-en", "eng-spa", "wikdict:fr-en", "wikdict:en-fr"]
+
+[clipboard]
+images = true
+primary = "separate"
+
+[sound]
+over = false
+enabled = true
+
+[power]
+warn = 15
+saver_below = true
+
+[lock]
+blur = false
+notifications = "count"
+
+[privacy]
+names = false
+
+[accessibility]
+solid = false
+contrast = false
+thick_focus = false
+
+[region]
+clock = "24"
+
+[nightlight]
+schedule = "always"
+warmth = 4800
+tint = 0.3
 # poco's settings, linked as ~/.config/poco/config.toml. The Settings window writes here and
 # keeps these comments; Make permanent commits this folder. Unset keys use poco's defaults.
