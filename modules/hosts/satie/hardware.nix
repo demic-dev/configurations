@@ -1,7 +1,7 @@
 { ... }:
 {
   # satie's machine layer: Apple-Silicon (Asahi) boot + hardware scan.
-  flake.nixosModules.satie-hardware = { lib, modulesPath, env, ... }: {
+  flake.nixosModules.satie-hardware = { lib, modulesPath, env, pkgs, ... }: {
     imports = [ (modulesPath + "/installer/scan/not-detected.nix") ];
 
     boot.loader.systemd-boot.enable = true;
@@ -56,6 +56,11 @@
       fsType = "vfat";
       options = [ "fmask=0022" "dmask=0022" ];
     };
+
+    # Settings › Power › "Stop charging at 80%" writes the battery's charge limit as the user.
+    services.udev.extraRules = ''
+      SUBSYSTEM=="power_supply", ATTR{type}=="Battery", RUN+="${pkgs.coreutils}/bin/chgrp users /sys%p/charge_control_end_threshold", RUN+="${pkgs.coreutils}/bin/chmod g+w /sys%p/charge_control_end_threshold"
+    '';
 
     zramSwap.enable = true;
 

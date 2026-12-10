@@ -1,24 +1,12 @@
 { ... }:
 {
   flake.homeModules.xdg =
-{ ... }:
+{ config, ... }:
 {
-  xdg = {
-    mimeApps = {
-        enable = true;
-        defaultApplications = {
-            "x-scheme-handler/http" = "zen-beta.desktop";
-            "x-scheme-handler/https" = "zen-beta.desktop";
-            "x-scheme-handler/about" = "zen-beta.desktop";
-            "x-scheme-handler/unknown" = "zen-beta.desktop";
-            "text/html" = "zen-beta.desktop";
-
-            "application/pdf" = "org.pwmt.zathura-pdf-mupdf.desktop";
-
-            "inode/directory" = "pcmanfm.desktop";
-        };
-    };
-  };
+  # Default apps live in a file of this repo that ~/.config/mimeapps.list links to, so poco's
+  # Settings can change them and Make permanent commits the change.
+  xdg.configFile."mimeapps.list".source =
+    config.lib.file.mkOutOfStoreSymlink "/home/michele/nixos/modules/desktop/mimeapps.list";
 }
   ;
 }

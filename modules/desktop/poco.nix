@@ -38,7 +38,7 @@
     };
 
   flake.homeModules.poco =
-    { inputs, pkgs, ... }:
+    { config, inputs, pkgs, ... }:
     {
       imports = [ inputs.poco.homeModules.default ];
 
@@ -56,9 +56,9 @@
 
       # The palette opens terminal apps through xdg-terminal-exec.
       home.packages = [ pkgs.xdg-terminal-exec ];
-      xdg.configFile."xdg-terminals.list".text = ''
-        com.mitchellh.ghostty.desktop
-      '';
+      # A file of this repo, so Settings › Default apps can change it and Make permanent commits it.
+      xdg.configFile."xdg-terminals.list".source =
+        config.lib.file.mkOutOfStoreSymlink "/home/michele/nixos/modules/desktop/xdg-terminals.list";
 
       # Qt apps take pocod's palette through qt5ct and qt6ct.
       qt = {
