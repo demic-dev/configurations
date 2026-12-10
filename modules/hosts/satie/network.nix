@@ -14,8 +14,10 @@
           dns = "none";
           wifi.backend = "iwd";
           wifi.powersave = false;
-          wifi.macAddress = "random";
         };
+
+        # iwd ignores NetworkManager's `wifi.macAddress`: this gives each network its own address, derived from its name and the hardware's, so DHCP reservations keep working.
+        wireless.iwd.settings.General.AddressRandomization = "network";
 
         firewall = rec {
           enable = true;
