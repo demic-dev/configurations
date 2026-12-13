@@ -101,7 +101,7 @@ clock = "24"
 
 [nightlight]
 schedule = "always"
-warmth = 4800
+warmth = 5100
 tint = 0.3
 # poco's settings, linked as ~/.config/poco/config.toml. The Settings window writes here and
 # keeps these comments; Make permanent commits this folder. Unset keys use poco's defaults.
