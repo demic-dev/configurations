@@ -1,6 +1,6 @@
 { ... }:
 {
-  flake.nixosModules.desktop = { lib, pkgs, ... }:
+  flake.nixosModules.desktop = { pkgs, ... }:
     let
       # Bitwarden is installed per-user via home-manager, so its polkit action lands in the user profile where the system polkit daemon never looks.
       bitwardenPolkitAction = pkgs.runCommandLocal "bitwarden-polkit-action" { } ''
@@ -59,7 +59,7 @@
     services.gvfs.enable = true;
     services.udev.enable = true;
 
-    fonts.packages = builtins.filter lib.attrsets.isDerivation (builtins.attrValues pkgs.nerd-fonts);
+    fonts.packages = [ pkgs.nerd-fonts.symbols-only ];
 
     programs.nix-ld.enable = true;
     programs.nix-ld.libraries = with pkgs; [ tinymist ];
