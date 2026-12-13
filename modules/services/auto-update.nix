@@ -75,8 +75,9 @@ in
           fi
           cd "$work"
           run git checkout --force --detach main
-          # A failed run puts flake.lock back.
-          trap 'git checkout --quiet -- flake.lock' EXIT
+          # A failed run puts flake.lock back and drops bach's out-link, which would otherwise keep bach's
+          # system in satie's store, out of reach of the GC.
+          trap 'git checkout --quiet -- flake.lock; rm -f ${state}/bach-system' EXIT
 
           toplevel() {
             nix eval --raw ".#nixosConfigurations.$1.config.system.build.toplevel.outPath"
@@ -141,18 +142,22 @@ in
 
           # The raw log format prints "building '<drv>'..." as each build starts, so the journal shows what's
           # building. The grep drops the paths fetched from the cache and the lists of paths: hundreds of lines.
-          for host in bach satie; do
-            nix build --log-format raw --out-link "${state}/$host-system" ".#nixosConfigurations.$host.config.system.build.toplevel" 2>&1 \
+          build() {
+            nix build --log-format raw --out-link "${state}/$1-system" ".#nixosConfigurations.$1.config.system.build.toplevel" 2>&1 \
               | { grep --line-buffered -v -e "^copying path '" -e '^  /nix/store/' || true; }
-          done
+          }
 
-          # bach fetches what the cache has itself; only what was built here crosses the network. Those paths
-          # are unsigned: without --no-check-sigs bach refuses them ("lacks a signature by a trusted key"), and
-          # it honours the flag because michele is a trusted user there (trusted-users in core.nix). The link goes
-          # once the copy is done, so the cleanup after the switch removes bach's system from satie's store.
+          # bach's system goes to bach before satie's build starts, and its link goes with it: the GC that Nix
+          # runs below min-free can then take it, and satie's disk never holds both new systems at once. On
+          # 13 Dec 2026 the two together didn't fit. bach fetches what the cache has itself; only what was built
+          # here crosses the network. Those paths are unsigned: without --no-check-sigs bach refuses them
+          # ("lacks a signature by a trusted key"), and it honours the flag because michele is a trusted user
+          # there (trusted-users in core.nix). bach only switches once for-bach changes, at the end.
+          build bach
           bach_system=$(readlink -f "${state}/bach-system")
           run nix copy --to "ssh-ng://${remote}" --substitute-on-destination --no-check-sigs "$bach_system"
           rm "${state}/bach-system"
+          build satie
 
           if ! git diff --quiet flake.lock; then
             run git commit -m "chore(flake): update inputs" flake.lock

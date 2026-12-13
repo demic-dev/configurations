@@ -49,11 +49,12 @@ The unit starts every day at 03:00, only if satie is awake and on the charger (`
 The build runs as michele in a worktree of the checkout, `~/.local/state/auto-update/nixos`, detached at `main`, so it never touches the files you're working on:
 
 1. Checks that switching won't roll back something you deployed by hand and haven't committed. A host passes if it runs what the last run gave it, if it switched before `main`'s newest commit (the time of `/run/current-system`), or if it runs what `main` builds. Otherwise it stops.
-2. Picks the nixpkgs commit (see below) and builds both hosts. The journal gets a line `building '/nix/store/…drv'...` as each derivation starts building, so `journalctl -fu auto-update` shows what it's on.
-3. Copies bach's system into bach's store with `nix copy --substitute-on-destination --no-check-sigs`: bach fetches what cache.nixos.org has itself, and only what satie built crosses the network. What satie built is unsigned; bach accepts it because michele is in `trusted-users` there (`modules/base/core.nix`). It logs in as michele with the `auto-update-at-satie` key, which bach accepts with `restrict` (no terminal, no forwarding).
-4. Commits `flake.lock` as `chore(flake): update inputs` if it changed, on the branch `auto-update` of the checkout. When the checkout is on `main` with no changes, `main` fast-forwards to it; otherwise the commit waits on the branch and the journal says so. It never pushes: push the lock commits to GitHub as usual.
-5. Writes the path of bach's new system to `~/.local/state/auto-update/for-bach` on bach.
-6. As root, switches satie to the new system, then starts `cleanup.service`.
+2. Picks the nixpkgs commit (see below) and builds bach. The journal gets a line `building '/nix/store/…drv'...` as each derivation starts building, so `journalctl -fu auto-update` shows what it's on.
+3. Copies bach's system into bach's store with `nix copy --substitute-on-destination --no-check-sigs`: bach fetches what cache.nixos.org has itself, and only what satie built crosses the network. What satie built is unsigned; bach accepts it because michele is in `trusted-users` there (`modules/base/core.nix`). It logs in as michele with the `auto-update-at-satie` key, which bach accepts with `restrict` (no terminal, no forwarding). bach doesn't switch yet.
+4. Builds satie.
+5. Commits `flake.lock` as `chore(flake): update inputs` if it changed, on the branch `auto-update` of the checkout. When the checkout is on `main` with no changes, `main` fast-forwards to it; otherwise the commit waits on the branch and the journal says so. It never pushes: push the lock commits to GitHub as usual.
+6. Writes the path of bach's new system to `~/.local/state/auto-update/for-bach` on bach.
+7. As root, switches satie to the new system, then starts `cleanup.service`.
 
 So a deploy followed by a commit, of that change or of anything else, passes. What stops the job is a deploy newer than `main`'s newest commit that `main` doesn't build: an experiment you deployed and haven't committed yet. An experiment deployed before your latest commit is rolled back; the change is still in your working tree, and the previous generation in the boot menu. The comparison with `main`'s build uses store paths, so a deploy from a dirty tree matches the commit that follows it, as long as `system.configurationRevision` stays unset. Something committed on `main` but never deployed is switched to by the next run.
 
@@ -83,7 +84,9 @@ Everything else is built on satie when needed: satie's Asahi kernel, u-boot, con
 
 ### Disk
 
-Each candidate commit fetches its nixpkgs source, about 500 MB. bach's system and what it takes to build it pass through satie's store. None of that is kept: the out-link of bach's system is removed after the copy, and the `cleanup` after each switch keeps 2 system generations and collects garbage, on both hosts.
+Each candidate commit fetches its nixpkgs source, about 500 MB. bach's system and what it takes to build it pass through satie's store. None of that is kept: the out-link of bach's system is removed after the copy, before satie's build starts, so Nix's own garbage collection can take bach's system while satie builds. A failed run removes the out-link too. The `cleanup` after each switch keeps 2 system generations and collects garbage, on both hosts.
+
+A run needs room for satie's new system next to the 2 generations it keeps: after a large nixpkgs jump, nearly all of satie's closure (about 25 GiB) is new. Nix's collection during the build can't free paths a generation, a dev shell or another GC root still uses, so when that space is missing the build stops with `No space left on device`.
 
 ## After a reboot of bach
 
