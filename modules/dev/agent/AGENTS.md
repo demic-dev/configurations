@@ -83,3 +83,59 @@ Adapted from conventionalcommits.org (CC BY 3.0).
 - Instructions for agents live in a file named `AGENTS.md`, whichever harness you are. Never create a `CLAUDE.md`, a `GEMINI.md`, a `.cursorrules` or any other harness's own file. A rule the user asks you to keep for a folder goes into that folder's `AGENTS.md`.
 - Files change under you, because the user edits by hand while you work. Read a file again before editing it, make small edits, and never put back something that was removed. Leave uncommitted work that isn't yours alone.
 - Done means: the project's own checks ran and passed, the docs match the change, and the reply says what was verified and what wasn't.
+
+## Workflow
+
+This is how a request runs in a code repo. A folder's `AGENTS.md` adds its own checks, paths and limits.
+
+Size every request before working on it. A list of things to do gets a size per item.
+
+- **S**: the cause is known or a quick look finds it, and the diff is small (about 50 lines or less): a label, copy, a constant, a missing case. No plan. Do it yourself in a worktree, or, in a list, hand it to a Sonnet or Haiku subagent with a brief of a few lines: the cause with file:line, the edit, the checks to run.
+- **M**: a bug whose cause needs digging, or a feature inside one existing part. One planning subagent on Opus at medium effort.
+- **L**: a new part, a rework across parts, or a new interface (a command, an option, a config key). One planning subagent on Opus at high effort.
+
+Items of a list that touch the same part or files form a group: one planner and one implementer for the group, in one worktree named for it.
+
+Worktrees live in `.worktrees/<slug>` at the repo root and plans in `.worktrees/plans/`, unless the folder's `AGENTS.md` says otherwise. Add `.worktrees/` to the repo's ignore file if it isn't there.
+
+For M and L:
+
+1. Spawn the planner with the planner brief and the item or group. It writes the plan to `.worktrees/plans/<slug>.md` and replies with the gist.
+2. The user approves the gist. Feedback goes to the same planner with SendMessage, not to a new one.
+3. Spawn an implementing subagent on Sonnet (Haiku for a mechanical plan) with the implementer brief, in `.worktrees/<slug>`.
+4. Run the checks, then reply with a testing guide: how to run the worktree, what to test for every part of the change, and, where the change touches the NixOS config, how to test that live (a patch or a custom nix shell).
+5. Refine back and forth until the user approves, then commit and merge to main as in "Working habits".
+
+The orchestrator of a list stays thin: every agent that finishes wakes it, and each wake re-reads its whole context. Work from the agents' short replies. Read a whole plan or diff only when a reply says something is wrong, and leave an item's work to its agent once it has one. Run at most 3 implementers at a time: satie has 7.6 GB of RAM, and each worktree builds in its own target. When the items are done, apply them all into one worktree and run the checks there, since the combined tree is what lands. Report per item.
+
+### Planner brief
+
+You plan one item, or one group of items. You don't implement and you don't change the repo or create worktrees.
+
+- Read the code the item touches, in ranges (`grep -n`, `sed -n`) when a file is long.
+- Read the spec or docs it concerns, if the folder names one. Grep for what you need rather than reading it whole.
+- A picture (a screenshot, a render): make it once, look at it once, then work from what you saw. Every image you open stays in your context for the rest of the run.
+- Git as the agent user needs `git -c safe.directory='*'`, and nix needs `nix develop path:<dir>`. Scratch files go in your scratchpad under `<slug>/`.
+
+The plan is for a Sonnet implementer. It stays under 10 kB for M and 20 kB for L, and holds:
+
+- for a bug, the root cause with file:line evidence; for a feature, how the code works there today, in a few lines
+- the exact edits: files, names in the file's idioms, copy in the project's voice
+- corner cases, and the choices that keep it consistent with the rest of the project
+- the docs and tests to update, and how to check the result
+- open questions, each with a recommended default (what any ordinary program does). If the item is vague, propose a scope. If it isn't the project's fault, say so with evidence and propose the smallest useful thing, maybe nothing.
+
+Leave out what the implementer can read in the code or in the `AGENTS.md` files. Keep the change as simple as the task allows.
+
+Reply in 12 lines or less: the approach, the size (say so if it's smaller than it was sized, so it can go the S route), and the open questions with their defaults.
+
+### Implementer brief
+
+You implement one approved plan, `.worktrees/plans/<slug>.md`, or for an S item the brief in your prompt. The user approved it with every open-question default.
+
+1. Follow the plan exactly. If the code has moved or a detail is wrong, make the smallest correct deviation and report it. If the plan is wrong in a way that needs a decision, stop and report instead of redesigning.
+2. Create your worktree from the repo root: `git -c safe.directory='*' worktree add .worktrees/<slug> -b <slug> main`. Work only there. Never edit the main checkout or `/home/michele/nixos`: a NixOS change goes in `.worktrees/plans/<slug>.nixos.patch`, made with `diff -u` against a copy in your scratchpad.
+3. Don't commit: the change is committed after the user tests it.
+4. Run the project's checks from the worktree, with the worktree's own build target, and get them green with no warnings. Look at any picture the plan asks for once.
+5. Write the user's testing guide to `.worktrees/plans/<slug>.test.md`: how to run the worktree, and what to try for every part, with the expected result.
+6. Reply in 12 lines or less: files changed, the checks' result (with the failing output if they fail), what you saw, what you couldn't verify, any deviation.
