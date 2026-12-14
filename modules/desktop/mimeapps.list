@@ -4,5 +4,13 @@ x-scheme-handler/https=zen-beta.desktop
 x-scheme-handler/about=zen-beta.desktop
 x-scheme-handler/unknown=zen-beta.desktop
 text/html=zen-beta.desktop
-application/pdf=org.pwmt.zathura-pdf-mupdf.desktop
+application/pdf=chromium-browser.desktop;
 inode/directory=pcmanfm.desktop
+x-scheme-handler/bitwarden=bitwarden.desktop
+image/png=org.gnome.Loupe.desktop;
+image/jpeg=org.gnome.Loupe.desktop;
+image/gif=org.gnome.Loupe.desktop;
+image/webp=org.gnome.Loupe.desktop;
+
+[Added Associations]
+x-scheme-handler/bitwarden=bitwarden.desktop;
