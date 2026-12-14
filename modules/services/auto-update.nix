@@ -42,9 +42,9 @@ in
           fi
           cd "$work"
           run git checkout --force --detach main
-          # A failed run puts flake.lock back and drops bach's out-link, which would otherwise keep bach's
-          # system in satie's store, out of reach of the GC.
-          trap 'git checkout --quiet -- flake.lock; rm -f ${state}/bach-system' EXIT
+          # A failed run puts flake.lock back and drops the out-links of bach's system and satie's kernel, which
+          # would otherwise keep them in satie's store, out of reach of the GC.
+          trap 'git checkout --quiet -- flake.lock; rm -f ${state}/bach-system ${state}/satie-kernel*' EXIT
 
           toplevel() {
             nix eval --raw ".#nixosConfigurations.$1.config.system.build.toplevel.outPath"
@@ -90,7 +90,7 @@ in
           # The raw log format prints "building '<drv>'..." as each build starts, so the journal shows what's
           # building. The grep drops the paths fetched from the cache and the lists of paths: hundreds of lines.
           build() {
-            nix build --log-format raw --out-link "${state}/$1-system" ".#nixosConfigurations.$1.config.system.build.toplevel" 2>&1 \
+            nix build --log-format raw --out-link "${state}/$1" ".#nixosConfigurations.$2" 2>&1 \
               | { grep --line-buffered -v -e "^copying path '" -e '^  /nix/store/' || true; }
           }
 
@@ -100,11 +100,17 @@ in
           # here crosses the network. Those paths are unsigned: without --no-check-sigs bach refuses them
           # ("lacks a signature by a trusted key"), and it honours the flag because michele is a trusted user
           # there (trusted-users in core.nix). bach only switches once for-bach changes, at the end.
-          build bach
+          build bach-system bach.config.system.build.toplevel
           bach_system=$(readlink -f "${state}/bach-system")
           run nix copy --to "ssh-ng://${remote}" --substitute-on-destination --no-check-sigs "$bach_system"
           rm "${state}/bach-system"
-          build satie
+          # satie's kernel isn't in the cache. Its build tree (debug info and BTF, in /tmp on the root disk) and
+          # the rest of a new satie don't fit on the disk together: on 14 Dec 2026 they ran out of space. Built
+          # alone first, its tree is gone before the rest is fetched. ^* builds and links every output, so the
+          # GC can't take one and force a rebuild.
+          build satie-kernel 'satie.config.boot.kernelPackages.kernel^*'
+          build satie-system satie.config.system.build.toplevel
+          rm "${state}"/satie-kernel*
 
           if ! git diff --quiet flake.lock; then
             run git commit -m "chore(flake): update inputs" flake.lock

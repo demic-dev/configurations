@@ -51,7 +51,7 @@ The build runs as michele in a worktree of the checkout, `~/.local/state/auto-up
 1. Checks that switching won't roll back something you deployed by hand and haven't committed. A host passes if it runs what the last run gave it, if it switched before `main`'s newest commit (the time of `/run/current-system`), or if it runs what `main` builds. Otherwise it stops.
 2. Takes the week-old lock and builds bach. The journal gets a line `building '/nix/store/…drv'...` as each derivation starts building, so `journalctl -fu auto-update` shows what it's on.
 3. Copies bach's system into bach's store with `nix copy --substitute-on-destination --no-check-sigs`: bach fetches what cache.nixos.org has itself, and only what satie built crosses the network. What satie built is unsigned; bach accepts it because michele is in `trusted-users` there (`modules/base/core.nix`). It logs in as michele with the `auto-update-at-satie` key, which bach accepts with `restrict` (no terminal, no forwarding). bach doesn't switch yet.
-4. Builds satie.
+4. Builds satie's kernel on its own, then the rest of satie. The kernel isn't in the cache, and its build tree doesn't fit on the disk next to the rest of a new system.
 5. Commits `flake.lock` as `chore(flake): update inputs` if it changed, on the branch `auto-update` of the checkout. When the checkout is on `main` with no changes, `main` fast-forwards to it; otherwise the commit waits on the branch and the journal says so. It never pushes: push the lock commits to GitHub as usual.
 6. Writes the path of bach's new system to `~/.local/state/auto-update/for-bach` on bach.
 7. As root, switches satie to the new system, then starts `cleanup.service`.
