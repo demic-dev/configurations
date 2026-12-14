@@ -13,4 +13,3 @@ image/gif=org.gnome.Loupe.desktop;
 image/webp=org.gnome.Loupe.desktop;
 
 [Added Associations]
-x-scheme-handler/bitwarden=bitwarden.desktop;
