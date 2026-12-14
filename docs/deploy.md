@@ -40,7 +40,7 @@ satie's kernel and U-Boot (from nixos-apple-silicon, which follows our nixpkgs) 
 
 satie builds both hosts at night and switches itself. bach switches to the system satie built for it as soon as satie hands it over. Neither host reboots. Both halves are in `modules/services/auto-update.nix`, and each is a unit named `auto-update.service`.
 
-nixpkgs moves to the newest commit that is newer than the one the hosts run and needs no heavy build (see below). The other inputs move to their newest commit. There is no delay: a commit reaches both hosts as soon as Hydra has built what they need from it.
+The inputs are a week old on purpose: a malicious commit in any input has a week to be caught before it reaches either host. Each run saves a fresh `flake.lock` in `~/.local/state/auto-update/locks/` on satie and builds the newest saved lock at least 7 days old. Until one is that old, it builds the oldest it has. A night satie skips saves no lock. A `nix flake update` by hand skips the delay, and the next run puts the inputs back to the week-old lock.
 
 ### On satie
 
@@ -49,7 +49,7 @@ The unit starts every day at 03:00, only if satie is awake and on the charger (`
 The build runs as michele in a worktree of the checkout, `~/.local/state/auto-update/nixos`, detached at `main`, so it never touches the files you're working on:
 
 1. Checks that switching won't roll back something you deployed by hand and haven't committed. A host passes if it runs what the last run gave it, if it switched before `main`'s newest commit (the time of `/run/current-system`), or if it runs what `main` builds. Otherwise it stops.
-2. Picks the nixpkgs commit (see below) and builds bach. The journal gets a line `building '/nix/store/…drv'...` as each derivation starts building, so `journalctl -fu auto-update` shows what it's on.
+2. Takes the week-old lock and builds bach. The journal gets a line `building '/nix/store/…drv'...` as each derivation starts building, so `journalctl -fu auto-update` shows what it's on.
 3. Copies bach's system into bach's store with `nix copy --substitute-on-destination --no-check-sigs`: bach fetches what cache.nixos.org has itself, and only what satie built crosses the network. What satie built is unsigned; bach accepts it because michele is in `trusted-users` there (`modules/base/core.nix`). It logs in as michele with the `auto-update-at-satie` key, which bach accepts with `restrict` (no terminal, no forwarding). bach doesn't switch yet.
 4. Builds satie.
 5. Commits `flake.lock` as `chore(flake): update inputs` if it changed, on the branch `auto-update` of the checkout. When the checkout is on `main` with no changes, `main` fast-forwards to it; otherwise the commit waits on the branch and the journal says so. It never pushes: push the lock commits to GitHub as usual.
@@ -68,23 +68,13 @@ bach's clone `~/nixos` isn't updated by the job. Deploy bach from satie.
 
 A new kernel on bach waits for a reboot by hand, since the pool needs `unlock-bach`. The shell greeting shows it on its `reboot` line (`modules/dev/fish.nix`).
 
-### How the nixpkgs commit is picked
+### What gets built
 
-Some packages must come from the binary cache. They don't fit in memory (Chromium and Electron need far more than satie's 8 GB) or take hours to build: on 26 November electron 43.8.11 (for `bitwarden-desktop`) ran for hours on bach and was OOM-killed. The cache has a package only once Hydra has built it, and on aarch64-linux that can take days.
-
-So the unit asks Hydra for the nixpkgs commits it has evaluated (`https://hydra.nixos.org/jobset/nixpkgs/unstable/evals`: the last 20, one every 8 to 9 hours) and goes through the ones newer than the commit the hosts run, newest first. For each one it runs `nix build --dry-run` for both hosts and takes the first whose plan builds none of the `heavy` list in `modules/services/auto-update.nix`:
-
-- browser engines (Chromium, Electron, QtWebEngine, WebKitGTK) and the apps built on them (Signal, Bitwarden)
-- compilers and runtimes (GCC, LLVM, Clang, rustc, GHC, Zig, OpenJDK, Node.js, pandoc)
-- immich with onnxruntime and PyTorch, on bach
-
-Each skipped commit gets a line in the journal, `skipping nixpkgs 5debd22, it would build:`, followed by what it would build. If no newer commit fits, the journal says `no newer nixpkgs commit fits, keeping 619c39f`: `flake.lock` stays as it is, and the run still builds and switches both hosts to `main`'s config.
-
-Everything else is built on satie when needed: satie's Asahi kernel, u-boot, config files.
+satie fetches from cache.nixos.org what Hydra has built and builds the rest itself. On aarch64-linux Hydra can take days to build a commit, and a week usually covers that. What the cache still lacks is built on satie, whatever it is. A package that doesn't fit in satie's 8 GB, such as Chromium or Electron, makes the run fail; the hosts keep their systems, and the next night tries again with the next lock.
 
 ### Disk
 
-Each candidate commit fetches its nixpkgs source, about 500 MB. bach's system and what it takes to build it pass through satie's store. None of that is kept: the out-link of bach's system is removed after the copy, before satie's build starts, so Nix's own garbage collection can take bach's system while satie builds. A failed run removes the out-link too. The `cleanup` after each switch keeps 2 system generations and collects garbage, on both hosts.
+Each run fetches the nixpkgs source of the lock it builds, about 500 MB. bach's system and what it takes to build it pass through satie's store. None of that is kept: the out-link of bach's system is removed after the copy, before satie's build starts, so Nix's own garbage collection can take bach's system while satie builds. A failed run removes the out-link too. The `cleanup` after each switch keeps 2 system generations and collects garbage, on both hosts.
 
 A run needs room for satie's new system next to the 2 generations it keeps: after a large nixpkgs jump, nearly all of satie's closure (about 25 GiB) is new. Nix's collection during the build can't free paths a generation, a dev shell or another GC root still uses, so when that space is missing the build stops with `No space left on device`.
 

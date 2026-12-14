@@ -9,47 +9,16 @@ let
   '';
 in
 {
-  # satie updates the inputs at night, with nixpkgs at the newest commit Hydra has built what the hosts need,
-  # builds both hosts, copies bach's system to bach and switches itself. bach switches to what satie copied.
+  # satie updates the inputs at night to how they were a week ago, builds both hosts, copies bach's system
+  # to bach and switches itself. bach switches to what satie copied.
   flake.nixosModules.auto-update-build =
-    { config, lib, pkgs, env, ... }:
+    { config, pkgs, env, ... }:
     let
       key = env.userSettings.satie.ssh.auto-update.location;
       repo = env.userSettings.satie.configPath;
       user = env.userSettings.satie.user;
       state = "${env.userSettings.satie.home.path}.local/state/auto-update";
       remote = "${env.userSettings.bach.user}@bach";
-
-      # Packages the hosts need that must come from the cache, never be built here: they don't fit in memory
-      # (Chromium and Electron need far more than satie's 8 GB) or take hours. Electron was OOM-killed on bach
-      # on 26 Nov 2026. Matched against derivation names in the build plan: <name>-<version>.drv, so
-      # <name>-<version>-fish-completions.drv, built locally for every package, doesn't count.
-      heavy = [
-        # browser engines, and the apps built on them
-        "chromium-unwrapped"
-        "electron-unwrapped"
-        "qtwebengine"
-        "webkitgtk"
-        "signal-webrtc"
-        "signal-desktop"
-        "bitwarden-desktop"
-        # compilers and runtimes
-        "gcc"
-        "llvm"
-        "clang"
-        "rustc"
-        "ghc"
-        "zig"
-        "openjdk"
-        "openjdk-headless"
-        "nodejs"
-        "nodejs-slim"
-        "pandoc"
-        # immich's machine learning, on bach
-        "immich"
-        "onnxruntime"
-        "python3.[0-9]+-torch"
-      ];
 
       build = pkgs.writeShellApplication {
         name = "auto-update-build";
@@ -60,12 +29,10 @@ in
           pkgs.openssh
           pkgs.coreutils
           pkgs.gnugrep
-          pkgs.curl
-          pkgs.jq
         ];
         text = run + ''
           export NIX_SSHOPTS="-i ${key} -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=30"
-          mkdir -p ${state}
+          mkdir -p ${state}/locks
 
           # A worktree of your checkout, so the job never touches the files you work on.
           work=${state}/nixos
@@ -105,40 +72,20 @@ in
           check bach "$running_bach" "$switched_bach"
           check satie "$(readlink -f /run/current-system)" "$(stat -c %Y /run/current-system)"
 
-          read -r installed_rev installed_time < <(jq -r '.nodes[.nodes.root.inputs.nixpkgs].locked | "\(.rev) \(.lastModified)"' flake.lock)
-
-          # The nixpkgs commits Hydra has evaluated since the one the hosts run, newest first. Hydra evaluates
-          # one every 8 to 9 hours and lists the last 20; the answer is about 40 MB, since it names every build.
-          revs=$(curl -fsSL -m 600 -H 'Accept: application/json' https://hydra.nixos.org/jobset/nixpkgs/unstable/evals \
-            | jq -r --argjson t "$installed_time" '.evals[] | select(.timestamp > $t) | .jobsetevalinputs.nixpkgs.revision')
-
-          # Takes the newest commit whose build plan has nothing heavy to build: Hydra has built it all, or it's
-          # already here. Fresh evaluations are usually skipped, since Hydra needs a day or so to build them.
+          # Every run saves today's newest inputs and builds the newest saved lock at least 7 days old, or the
+          # oldest one until a week has passed. The week of delay is against supply-chain attacks: a bad commit in
+          # any input has time to be caught.
           run nix flake update
-          chosen=
-          skipped=
-          for rev in $revs; do
-            if [ "$rev" = "$installed_rev" ]; then break; fi
-            run nix flake lock --override-input nixpkgs "github:nixos/nixpkgs/$rev"
-            if ! plan=$(nix build --dry-run .#nixosConfigurations.{bach,satie}.config.system.build.toplevel 2>&1); then
-              printf '%s\n' "$plan" >&2
-              exit 1
-            fi
-            found=$(grep -oE '/nix/store/[a-z0-9]{32}-(${lib.concatStringsSep "|" heavy})-[0-9][^ /-]*\.drv' <<<"$plan" || true)
-            if [ -z "$found" ]; then
-              chosen=$rev
-              break
-            fi
-            printf 'skipping nixpkgs %s, it would build:\n%s\n' "''${rev:0:7}" "$found" >&2
-            skipped=1
+          cp flake.lock "${state}/locks/$(date +%F).lock"
+          cutoff="$(date -d '7 days ago' +%F).lock"
+          locks=("${state}"/locks/*.lock)
+          lock=''${locks[0]}
+          for f in "''${locks[@]}"; do
+            if [[ ! $(basename "$f") > "$cutoff" ]]; then lock=$f; fi
           done
-          # No newer commit fits: the inputs stay as they are, and the hosts still get main's config.
-          if [ -z "$chosen" ]; then
-            git checkout --quiet -- flake.lock
-            if [ -n "$skipped" ]; then
-              echo "no newer nixpkgs commit fits, keeping ''${installed_rev:0:7}" >&2
-            fi
-          fi
+          cp "$lock" flake.lock
+          # Locks only inputs added to flake.nix since that day, and drops removed ones.
+          run nix flake lock
 
           # The raw log format prints "building '<drv>'..." as each build starts, so the journal shows what's
           # building. The grep drops the paths fetched from the cache and the lists of paths: hundreds of lines.
