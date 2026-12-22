@@ -208,7 +208,7 @@ Everything known at build time is written into the function by Nix; the rest is 
 | `pool` | health and capacity of each ZFS pool (bach, where `/` is a tmpfs) | always |
 | `failed` | the failed system and user units | when there are some |
 | `reboot` | which of `kernel`, `initrd` and `kernel-modules` differ between `/run/booted-system` and `/run/current-system` | when one differs |
-| `commands` | the headings under "Commands" on this page that name a single command (not `ls, ll, la` or the scripts), read at build time | always |
+| `commands` | the headings under "Commands" on this page that name a single command (not `ls, ll, la` or the scripts), read at build time, and installed on the host, wrapped so the greeting stays within 80 columns | always |
 
 A check that fails prints nothing for its line.
 

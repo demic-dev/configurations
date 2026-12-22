@@ -52,7 +52,20 @@ in
                 test (path resolve /run/booted-system/$f) = (path resolve /run/current-system/$f); or set -a changed $f
               end
               set -q changed[1]; and echo "reboot    pending, "(string join ', ' $changed)" changed"
-              echo "commands  ${lib.concatStringsSep ", " commands} (man configurations)"
+              set -l installed
+              for c in ${lib.concatStringsSep " " commands}
+                type -q $c; and set -a installed $c
+              end
+              # Wrapped at 66 columns, which with the 14-column logo keeps the greeting within 80: a line the terminal wraps breaks the logo.
+              set -l row "commands "
+              for word in (string join ', ' -- $installed | string split ' ') '(man configurations)'
+                if test (string length -- "$row $word") -gt 66
+                  echo $row
+                  set row "         "
+                end
+                set row "$row $word"
+              end
+              echo $row
             end)
             set -l logo '  \\\\  \\\\ //' ' ==\\\\__\\\\/ //' '   //   \\\\//' '==//     //==' ' //\\\\___//' '// /\\\\  \\\\==' '  // \\\\  \\\\'
             for i in (seq (math max (count $logo), (count $lines)))

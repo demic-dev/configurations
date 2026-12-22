@@ -116,6 +116,7 @@ Waves:
    - One command per line: the name as typed (with its short argument form, e.g. `build <file>`), then a short lowercase description. Names in one left-aligned column, at least two spaces before the descriptions.
    - Only the project's own commands. No generic tools (`git`, `python`, `cargo build`) unless the project wraps them, and not every package in the shell.
    - A handful of lines. If nothing is worth listing, add no `MOTD` and say so.
+   - Each line at most 70 columns, so that with the art's column (up to ten) the MOTD stays within 80: a line the terminal wraps breaks the art. Shorten the description, or continue it on the next line, indented to the descriptions' column.
    - Add a `MOTD_LOGO` that fits the project: one of the shapes above, or a new one in the same style. Plain ASCII only (a wide character breaks the column), three or four lines, at most eight columns. In a Nix `''` string, write `''` as `'''` and `${` as `''${`.
 6. Verify:
    - `nix flake check` (or `nix-instantiate --eval -A MOTD shell.nix`), and `nix eval --raw .#devShells.<system>.default.MOTD` (and `.MOTD_LOGO`) to see the text.
