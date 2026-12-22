@@ -28,6 +28,7 @@ in
 
         functions = {
           fish_greeting = ''
+            set -q IN_NIX_SHELL; and return
             set -l lines (begin
               echo "nixpkgs   ${inputs.nixpkgs.shortRev} (${nixpkgsDate})"
               set -l gen (readlink /nix/var/nix/profiles/system 2>/dev/null | string match -rg 'system-(\d+)-link')
@@ -162,8 +163,22 @@ in
           function motd --on-event fish_prompt
             test "$MOTD$MOTD_LOGO" = "$__motd_shown"; and return
             set -g __motd_shown "$MOTD$MOTD_LOGO"
-            set -q DIRENV_DIR; and test -n "$MOTD"; or return
-            set -l lines (path basename (string sub -s 2 -- $DIRENV_DIR)) (string trim -r -- $MOTD | string split \n)
+            test -n "$MOTD"; or return
+            # Without direnv (`nix develop`), the nearest flake.nix above is the flake `nix develop` found the same way.
+            set -l root $PWD
+            if set -q DIRENV_DIR
+              set root (string sub -s 2 -- $DIRENV_DIR)
+            else
+              set -l dir $PWD
+              while test $dir != /
+                if test -e $dir/flake.nix
+                  set root $dir
+                  break
+                end
+                set dir (path dirname $dir)
+              end
+            end
+            set -l lines (path basename $root) (string trim -r -- $MOTD | string split \n)
             set -l logo ' \\' '  \\' '  /\\' ' /  \\'
             set -q MOTD_LOGO; and set logo (string trim -r -- $MOTD_LOGO | string split \n)
             set -l width (math 2 + (string length -- $logo | sort -n)[-1])
@@ -174,6 +189,8 @@ in
           end
         '';
       };
+
+      programs.nix-your-shell.enable = true;
 
       home.packages = [ inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.configurations-man ];
     };

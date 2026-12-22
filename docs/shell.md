@@ -195,6 +195,7 @@ It works from any directory.
 ## Greeting
 
 Every new interactive fish shell, on both hosts, prints a few lines about the host next to a small NixOS logo, through `fish_greeting` in `modules/dev/fish.nix`.
+A shell inside `nix develop` or `nix-shell`, where `IN_NIX_SHELL` is set, prints none.
 Everything known at build time is written into the function by Nix; the rest is read when the shell starts and takes about 15 ms.
 
 | Line | Shows | Printed |
@@ -213,7 +214,7 @@ A check that fails prints nothing for its line.
 
 ## Dev shell MOTD
 
-A project's dev shell can list its commands each time direnv loads it.
+A project's dev shell can list its commands each time direnv or `nix develop` loads it.
 The project sets `MOTD` on `mkShell`, and optionally `MOTD_LOGO`, a few lines of ASCII art:
 
 ```nix
@@ -232,11 +233,13 @@ pkgs.mkShell {
 ```
 
 `mkShell` attributes become environment variables, which direnv exports into fish, with `use flake` and `use nix` alike.
-The fish function `motd` in `modules/dev/fish.nix` runs at each prompt and, when `MOTD` or `MOTD_LOGO` has changed, prints the art, and beside it the name of the directory holding the `.envrc`, then the value of `MOTD`.
+The fish function `motd` in `modules/dev/fish.nix` runs at each prompt and, when `MOTD` or `MOTD_LOGO` has changed, prints the art, and beside it the project's name, then the value of `MOTD`.
+The name is that of the directory holding the `.envrc`, or without direnv, of the nearest directory above holding a `flake.nix`, or else of the current directory.
 Without `MOTD_LOGO` the art is a small λ.
 That happens on every `cd` into the project, on a move from one project straight into another, and in every new terminal opened inside it.
 Leaving a project, or loading one without `MOTD`, prints nothing.
-`nix develop` and `nix-shell` start bash, which has no such hook.
+`nix develop`, `nix shell` and `nix-shell` start fish with this configuration instead of bash, through `programs.nix-your-shell` in `modules/dev/fish.nix`, so the new shell prints the `MOTD` at its first prompt.
+With a path, as in `nix develop ~/repos/foo`, the name comes from the directory the command ran in, since the shell does not record where the flake is.
 
 A dev shell's fish completions work the same way: a package in the shell ships `share/fish/vendor_completions.d/<command>.fish`, and the dev shell puts that `share` directory on `XDG_DATA_DIRS`.
 fish reads its completion directories from `XDG_DATA_DIRS` only at startup, so the fish function `__direnv_completions` in `modules/dev/fish.nix` adds the new ones each time direnv changes that variable.
