@@ -131,6 +131,11 @@ in
             enable = true;
             enableBashIntegration = true;
             nix-direnv.enable = true;
+            # direnv's errors bypass both settings (logError in direnv 2.38's internal/cmd/log.go), so a blocked .envrc still shows.
+            config.global = {
+              log_format = "── direnv: %s";
+              log_filter = "^loading ";
+            };
           };
 
           ssh = {

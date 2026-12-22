@@ -233,6 +233,7 @@ pkgs.mkShell {
 ```
 
 `mkShell` attributes become environment variables, which direnv exports into fish, with `use flake` and `use nix` alike.
+On satie, direnv prints one line as it loads, such as `── direnv: loading ~/repos/nixos/.envrc`, and its errors: `log_format` and `log_filter` in `modules/hosts/satie/users.nix` drop the rest, the list of exported variables included.
 The fish function `motd` in `modules/dev/fish.nix` runs at each prompt and, when `MOTD` or `MOTD_LOGO` has changed, prints the art, and beside it the project's name, then the value of `MOTD`.
 The name is that of the directory holding the `.envrc`, or without direnv, of the nearest directory above holding a `flake.nix`, or else of the current directory.
 Without `MOTD_LOGO` the art is a small λ.
