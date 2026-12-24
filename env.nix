@@ -78,6 +78,18 @@
       };
     };
 
+    # A rented Vast.ai container. Its host key is generated at boot, so there is no value to pin.
+    liszt = {
+      ssh.root.location = "/etc/ssh/ssh_host_ed25519_key";
+
+      user = "michele";
+      host = "liszt";
+
+      home = {
+        path = "/home/michele/";
+      };
+    };
+
     bach = {
       ssh = {
         michele = {

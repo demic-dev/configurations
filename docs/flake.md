@@ -61,16 +61,18 @@ Those formalise relationships between many users and many hosts. With two hosts 
 
 </details>
 
+Some home aspects come in two parts, because liszt has neither the keys nor the checkout of the other hosts: `git` and `git-secrets` (commit emails, git-agecrypt), `fish` and `homelab` (`update`, `share` and the like), `nvim` and `nvim-tools` (every language server).
+
 ## Folders
 
 ```
 flake.nix          flake-parts entry
 env.nix            shared settings, passed to every module as `env`
 modules/
-  hosts/<host>/    one folder per machine
+  hosts/<host>/    one folder per machine, liszt's container included
   base/            every host: core, michele, ssh, tailscale, impermanence
   desktop/         desktop, niri, noctalia, noctalia-greeter, poco, gtk, xdg, zen, ghostty, screenshot, pcmanfm
-  dev/             git, fish (with `update`), nvim, agent, claude, opencode, pi
+  dev/             git, fish (with `homelab`: `update` and the other commands of bach and satie), nvim, agent, claude, opencode, pi
   services/        one file per service, plus tailnet-server
 secrets/           agenix secrets, and git-agecrypt values in secrets/sensitive/
 scripts/           helpers for secrets
