@@ -29,7 +29,7 @@ in
               and set -l built (stat -c %Y /nix/var/nix/profiles/system 2>/dev/null)
               and echo "rebuilt   generation $gen, "(date -d @$built '+%F %R')
               echo "packages  ${toString (lib.length osConfig.environment.systemPackages + lib.length config.home.packages)}"
-              set -l up (uptime -p 2>/dev/null | string replace 'up ' "")
+              set -l up (${pkgs.procps}/bin/uptime -p 2>/dev/null | string replace 'up ' "")
               and echo "uptime    $up"
               ${if osConfig.boot.zfs.enabled then ''
                 zpool list -H -o name,health,capacity 2>/dev/null | while read -l name health cap
