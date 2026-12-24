@@ -46,7 +46,7 @@ eventually() {
 }
 
 $docker rm -f "$box" "$box-key" >/dev/null 2>&1
-$docker run -d --name "$box" -h liszt -e SMOKE="two words" -p 127.0.0.1:12222:22 -p 127.0.0.1:18080:8080 "$image" >/dev/null || exit 1
+$docker run -d --name "$box" -h liszt -e SMOKE="two words" -e LINES_2=$'a\nLD_PRELOAD=/nope' -e TERM=wrong -p 127.0.0.1:12222:22 -p 127.0.0.1:18080:8080 "$image" >/dev/null || exit 1
 
 llama_up() { in_box curl -fsS http://127.0.0.1:8080/health; }
 sshd_up() { in_box sh -c 'exec 3<>/dev/tcp/127.0.0.1/22'; }
@@ -67,12 +67,15 @@ check "ssh logs in as michele" says michele session id -un
 check "the shell is fish" says "*/fish" session 'echo $SHELL; status fish-path | string match -q "*fish*"'
 check "PATH has the system and the user's programs" says "*/etc/profiles/per-user/michele/bin*/run/current-system/sw/bin*" session 'echo $PATH'
 check "variables given with -e reach the session" says "two words" session 'echo $SMOKE'
+check "a variable with two lines doesn't become two" says "" session 'echo $LD_PRELOAD'
+check "TERM is the client's" says xterm-ghostty $docker exec -e TERM=xterm-ghostty -t "$box" ssh -tt -i /root/smoke -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR michele@127.0.0.1 'echo $TERM'
 check "HOME is michele's" says /home/michele session 'echo $HOME'
 check "the usual commands are there" session 'type -q nvim git rg fd jq tmux btop curl rsync tailscale pull-model ll'
-check "commands of bach and satie are not" session 'for c in update share agent-allow unlock-bach git-agecrypt nix claude; type -q $c; and echo $c; and exit 1; end; true'
+check "commands of bach and satie are not" session 'for c in update share agent-allow unlock-bach git-agecrypt nix claude systemctl reboot; type -q $c; and echo $c; and exit 1; end; true'
 check "the greeting names pull-model" says "*commands *pull-model*" $docker exec -t "$box" ssh -tt -i /root/smoke -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR michele@127.0.0.1 'fish_greeting'
+check "the greeting has no errors" says "" session 'fish_greeting 2>&1 >/dev/null'
 check "git has the shared config" says demic-dev session git config user.name
-check "nvim loads its config" session 'test -f ~/.config/nvim/init.lua; and test -w ~/.config/nvim/init.lua'
+check "nvim opens with its plugins and no errors" says "" session 'nvim --headless +qa 2>&1 | string match -r "Error.*|.*failed:.*"'
 
 # Tailscale
 state() { in_box tailscale status --json --peers=false | in_box_jq .BackendState; }
@@ -101,8 +104,11 @@ check "a restart puts back satie's key alone" says "ssh-ed25519 * michele@satie"
 allow_key
 check "the model is still there" says "ggml-org/tiny-llamas:Q4_0" session pull-model ggml-org/tiny-llamas:Q4_0
 
-# The key, with one that isn't valid: only where it's kept matters here
-$docker run -d --name "$box-key" -h liszt -e TS_AUTHKEY=tskey-auth-smoke "$image" >/dev/null
+# The key, with one that isn't valid: only where it's kept matters here. And an empty file mounted where the NVIDIA
+# runtime mounts the driver, to see that it's found.
+touch "$tmp/libcuda"
+$docker run -d --name "$box-key" -h liszt -e TS_AUTHKEY=tskey-auth-smoke \
+  -v "$tmp/libcuda:/usr/lib/x86_64-linux-gnu/libcuda.so.580.132.01:ro" "$image" >/dev/null
 key_kept() { $docker exec "$box-key" test -s /run/liszt/authkey; }
 # exec would hand it the container's variables, key included.
 key_seen() { $docker exec -e TS_AUTHKEY= "$box-key" sh -c 'grep -ls tskey-auth-smoke /proc/[0-9]*/environ /home/michele/.ssh/environment'; }
@@ -110,5 +116,8 @@ check "the key is readable by root only" eventually key_kept
 check "the key's mode is 600" says "600 root" $docker exec "$box-key" stat -c '%a %U' /run/liszt/authkey
 sleep 5
 check "no process and no session gets the key" not key_seen
+
+check "the driver of the host is found" says /usr/lib/x86_64-linux-gnu/libcuda.so.580.132.01 \
+  $docker exec "$box-key" readlink /run/opengl-driver/lib/libcuda.so.1
 
 exit $failed

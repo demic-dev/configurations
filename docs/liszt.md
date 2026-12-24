@@ -9,7 +9,7 @@ The container joins the tailnet by itself. `ssh liszt` on satie opens michele's 
 ### Rent
 
 1. On Vast.ai, pick the `liszt` template and rent an offer. It needs the GPU memory of the model plus its context, and disk for the image and the model.
-2. Wait until the instance's log says `liszt: on the tailnet as liszt.<tailnet>.ts.net.` Most of the wait is the download of the image.
+2. Wait until the instance's log says `liszt: on the tailnet as liszt.<tailnet>.ts.net.` Most of the wait is the download of the image. `liszt: can't join the tailnet` means a wrong or expired auth key: [make a new one](#tailscale). `liszt: no NVIDIA driver here` means a broken machine: destroy it and rent another.
 3. On satie:
 
 ```sh
@@ -121,15 +121,16 @@ Optional variables, each with another `-e`:
 | `EMAIL` | the address git commits with; without it git refuses to commit |
 | `TZ` | the time zone, such as `Europe/Madrid`; UTC otherwise |
 
-Every variable reaches ssh sessions, except `TS_AUTHKEY`.
+Every variable reaches ssh sessions, except `TS_AUTHKEY` and any whose value has more than one line.
 
 ## Trust
 
 Whoever runs the rented machine is root on it. They can read the container's disk, memory and variables, and everything typed into it. The setup assumes that:
 
 - The image has no secrets, and is built from a checkout where `secrets/sensitive/` is still encrypted.
-- The auth key is the only secret the container gets. With it someone can add machines tagged `tag:liszt` to the tailnet, and the policy lets those reach nothing. Revoke it in the admin console if a rental looks wrong.
+- The auth key can be stolen. With it someone can add machines tagged `tag:liszt` to the tailnet, and the policy lets those reach nothing. Revoke it in the admin console if a rental looks wrong.
 - Agent forwarding is off, so a session gives no access to michele's keys. Don't put a private key, a GitHub token or private data on liszt.
+- Vast.ai sets `CONTAINER_API_KEY` in every container, a key that controls that one instance. Programs in a session can read it, like `HF_TOKEN` if you set that.
 - Such a machine could also call itself `liszt`, and `ssh liszt` would open it: the ssh entry skips the host key check and trusts the tailnet. It would see what's typed there, like the owner of any rented machine.
 
 sshd and llama-server listen on `127.0.0.1` inside the container. tailscaled passes connections from the tailnet on to them, so a port published on the rented host leads nowhere. sshd accepts michele's key from satie only.
@@ -152,7 +153,7 @@ The image can't contain a host key, because everyone who can pull it could read 
 
 llama-server is `pkgs.llama-cpp` with CUDA, downloaded from `cache.nixos-cuda.org`. Without a model on its command line it's in [router mode](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md#using-multiple-models): it downloads and loads models on request.
 
-nvim downloads its plugins and compiles its parsers in the background after boot. That takes a few minutes; its log is `/var/log/nvim-setup`.
+nvim's plugins are in the image, at the commits in the config's lock file, without their git history: `vim.pack.update()` doesn't work. The parsers for syntax highlighting download and compile in the background during the first minutes, with the log in `/var/log/nvim-setup`. The Claude Code plugin is left out.
 
 ### Change it
 

@@ -212,6 +212,17 @@ Re-encrypts the agenix secrets whose recipients in `secrets/secrets.nix` include
 The others are skipped, since a plain `agenix --rekey` fails on them.
 It works from any directory.
 
+### scripts/liszt-smoke.sh
+
+```sh
+[DOCKER=podman] ./scripts/liszt-smoke.sh [image]
+```
+
+Starts liszt's image (default `liszt:latest`) in a container without privileges and checks it: ssh logins, the environment, Tailscale, a model download and a chat completion.
+It prints `ok` or `FAIL` for each check, and exits non-zero when one failed.
+It removes its containers at the end.
+See `docs/liszt.md`.
+
 ## Greeting
 
 Every new interactive fish shell, on every host, prints a few lines about the host next to a small NixOS logo, through `fish_greeting` in `modules/dev/fish.nix`.
