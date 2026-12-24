@@ -98,6 +98,10 @@ thick_focus = false
 
 [region]
 clock = "24"
+temperature = "c"
+units = "metric"
+currency = "EUR"
+numbers = "comma"
 
 [nightlight]
 schedule = "always"

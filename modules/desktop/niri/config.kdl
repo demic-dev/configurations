@@ -47,7 +47,7 @@ layout {
       active-color "#9DB4FF"
     }
     insert-hint { color "#9DB4FF59"; }
-    center-focused-column "on-overflow"
+    center-focused-column "never"
 }
 
 cursor {
