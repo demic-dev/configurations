@@ -37,7 +37,7 @@ Mod+S starts spotifast, a Spotify client, from nixpkgs.
 
 ## Keys
 
-poco's keys come from `poco.kdl`: Mod+Space the palette, Mod+N and Mod+C the notifications and controls, Mod+B the strip, Mod+Period the player, Mod+Escape the session menu, Mod+L lock, Mod+D do not disturb, Mod+Z and Mod+Shift+Z undo and redo, Mod+Return, Mod+Shift+Return and Mod+BackSpace for the newest notification or screenshot, Print for the capture bar, Shift+Print and Mod+Shift+S for a region, Alt+Print for the focused window, Mod+Shift+R to start and stop a recording, Mod+Shift+P to pause it and Mod+Shift+C to copy its path, and the volume, brightness and media keys. The keys they took moved in `modules/desktop/niri/config.kdl`:
+poco's keys come from `poco.kdl`: Mod+Space the palette, Mod+N and Mod+C the notifications and controls, Mod+B the strip, Mod+Period the player, Mod+Escape the session menu, Mod+L lock, Mod+D do not disturb, Mod+Z and Mod+Shift+Z undo and redo, Mod+Return, Mod+Shift+Return and Mod+BackSpace for the newest notification or screenshot, Mod+Shift+BackSpace to delete that screenshot, Print for the capture bar, Shift+Print and Mod+Shift+W for a region, Alt+Print for the focused window, Ctrl+Print for the screen, Mod+Shift+R to start and stop a recording, Mod+Shift+P to pause it and Mod+Shift+C to copy its path, and the volume, brightness and media keys. The keys they took moved in `modules/desktop/niri/config.kdl`:
 
 | Key | Now | Was on |
 |---|---|---|
@@ -47,7 +47,7 @@ poco's keys come from `poco.kdl`: Mod+Space the palette, Mod+N and Mod+C the not
 | Mod+Shift+V | float the window | Mod+V |
 | Mod+Shift+Slash | niri's hotkey overlay | Mod+Period |
 
-Ctrl+Print still takes a screenshot of the screen with niri, saved to `screenshot-path`, and Mod+Shift+W opens niri's selection and hands the shot to satty. Mod+Shift+P no longer narrows the column; Mod+Shift+N still widens it.
+Mod+Shift+P no longer narrows the column; Mod+Shift+N still widens it.
 
 <details>
 <summary>Why not a lighter compositor?</summary>

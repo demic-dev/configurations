@@ -57,10 +57,6 @@ cursor {
 
 prefer-no-csd
 
-// Only Ctrl+Print saves here; Mod+Shift+W lets satty write the annotated copy. Print, Alt+Print
-// and Mod+Shift+P belong to poco's capture, in poco.kdl.
-screenshot-path "~/Pictures/Screenshots/screenshot-%Y-%m-%d_%H-%M-%S.png"
-
 workspace "term"
 workspace "notes"
 workspace "browser"
@@ -146,9 +142,6 @@ binds {
     Mod+Alt+M repeat=false { spawn "zen-beta"; }
     Mod+S repeat=false { spawn "spotifast"; }
     Mod+Shift+M repeat=false { spawn "proton-authenticator"; }
-    // Same UI, wrapped to hand the capture to satty first.
-    Mod+Shift+W repeat=false { spawn "screenshot"; }
-    Ctrl+Print { screenshot-screen; }
 
     Mod+Shift+Slash { show-hotkey-overlay; }
 

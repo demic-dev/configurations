@@ -1,7 +1,4 @@
-{ config, ... }:
-let
-  inherit (config.flake) homeModules;
-in
+{ ... }:
 {
   flake.nixosModules.niri = {
     programs.niri.enable = true;
@@ -10,8 +7,6 @@ in
   flake.homeModules.niri =
     { config, pkgs, ... }:
     {
-      imports = [ homeModules.screenshot-niri ];
-
       home.packages = with pkgs; [
         wl-clipboard
         xwayland-satellite

@@ -42,7 +42,7 @@ switcher = "mod"
 hot_corner = false
 
 [palette]
-off = ["!"]
+off = []
 position = "top"
 width = "wide"
 preview = true
