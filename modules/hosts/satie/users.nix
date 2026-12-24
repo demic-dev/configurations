@@ -84,13 +84,16 @@ in
 
         imports = with hm; [
           git
+          git-secrets
           dictation
           ghostty
           fish
+          homelab
           # hister
           niri
           # noctalia
           poco
+          nvim-tools
           nvim
           gtk
           pcmanfm
