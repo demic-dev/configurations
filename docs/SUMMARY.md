@@ -25,6 +25,10 @@
 - [Agent user](satie/agent.md)
 - [Backup](satie/backup.md)
 
+# liszt
+
+- [A rented GPU](liszt.md)
+
 # Recovery
 
 - [Disaster recovery](RECOVERY.md)

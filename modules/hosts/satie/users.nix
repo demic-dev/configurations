@@ -89,6 +89,7 @@ in
           ghostty
           fish
           homelab
+          liszt-client
           # hister
           niri
           # noctalia

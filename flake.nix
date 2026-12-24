@@ -51,7 +51,10 @@
 
   outputs = inputs:
     inputs.flake-parts.lib.mkFlake { inherit inputs; } {
-      systems = [ "aarch64-linux" ];
+      systems = [
+        "aarch64-linux"
+        "x86_64-linux" # liszt
+      ];
       imports =
         # home-manager's flakeModule exposes flake.homeModules.<name> for aspects to register into.
         [ inputs.home-manager.flakeModules.default ]

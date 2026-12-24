@@ -1,6 +1,6 @@
 # Introduction
 
-This is the documentation for one NixOS flake that configures two machines. It explains how the configuration is put together, why it's set up the way it is, and how to work with it.
+This is the documentation for one NixOS flake that configures two machines and a container for rented GPUs. It explains how the configuration is put together, why it's set up the way it is, and how to work with it.
 
 ## Hosts
 
@@ -8,8 +8,9 @@ This is the documentation for one NixOS flake that configures two machines. It e
 |---|---|---|
 | bach | aarch64 VPS, 8 GB RAM | Self-hosted services, builds for both hosts |
 | satie | Apple Silicon laptop (Asahi), 8 GB RAM | Desktop and development |
+| liszt | x86_64 container on a rented GPU machine | Language models, by the hour (see [A rented GPU](liszt.md)) |
 
-Both are aarch64-linux, so either can build for the other without emulation. satie has to stay fully usable with bach down.
+bach and satie are aarch64-linux, so either can build for the other without emulation. satie has to stay fully usable with bach down.
 
 ## Services on bach
 

@@ -11,8 +11,11 @@ My personal NixOS configuration: one dendritic flake for all my machines.
   the initrd (port 2222), tmpfs root + impermanence. nginx is tailnet-only by default: a public vhost
   opts in with `allow all; ssl_verify_client on;` (Cloudflare only). SSH is OpenSSH, keys only, open on the tailnet only.
 - **`satie`**: aarch64-linux Apple-Silicon (Asahi) laptop. niri + poco desktop.
+- **`liszt`**: x86_64-linux container for rented Vast.ai GPUs, built by GitHub Actions. No systemd, Nix or
+  secrets: `modules/hosts/liszt/image.nix` runs the activation and s6 (see docs/liszt.md). Check a change
+  with `scripts/liszt-smoke.sh` on the aarch64 `.#liszt-image`.
 
-Both are aarch64. Don't build x86_64 outputs locally.
+bach and satie are aarch64. Don't build x86_64 outputs locally.
 
 ## How it is wired
 

@@ -1,11 +1,11 @@
 # Shell reference
 
-What to type on satie or bach to work with this configuration: the commands it installs, and short walkthroughs for the tasks done from a shell.
-The same page is installed on both hosts as the man page `configurations(7)`, built from `docs/shell.md` by `modules/dev/fish.nix`.
+What to type on satie, bach or liszt to work with this configuration: the commands it installs, and short walkthroughs for the tasks done from a shell.
+The same page is installed on every host as the man page `configurations(7)`, built from `docs/shell.md` by `modules/dev/fish.nix`.
 
 ## Commands
 
-The aliases and functions come from the fish aspect (`modules/dev/fish.nix`), on both hosts.
+The aliases and functions come from `modules/dev/fish.nix`: `ls`, `ll` and `la` from its `fish` aspect, on every host, and `update`, `unlock-bach`, `agent-allow` and `share` from its `homelab` aspect, on bach and satie.
 The scripts are in `scripts/`.
 
 ### update
@@ -108,6 +108,26 @@ It runs itself through `sudo` when started as another user.
 The dev shells of projects survive it: their direnv GC roots are left alone.
 It works on both hosts, from `modules/base/cleanup.nix`, and also runs weekly as `cleanup.service` (see Housekeeping in `docs/deploy.md`).
 
+### pull-model
+
+```sh
+pull-model <user>/<repo>[:quant]
+```
+
+Downloads a GGUF model from Hugging Face through the llama-server on liszt and loads it, then prints the name to use in requests.
+Without a quant, llama-server takes `Q4_K_M`, or the first file of the repo when there is none.
+The printed name can differ from the argument, because the server names a model after the quant in its file name.
+On a terminal it shows the progress of the download.
+The download runs in the server: Ctrl-C leaves it running, and the same command picks it up again.
+A model already downloaded is only loaded.
+It exits non-zero when the repo doesn't exist, or when the download or the loading fails; `/var/log/llama-server/current` says why.
+It works on liszt only, from `modules/hosts/liszt/pull-model.sh` (see `docs/liszt.md`).
+
+```sh
+pull-model ggml-org/gemma-3-4b-it-GGUF
+ssh liszt pull-model unsloth/Qwen3-8B-GGUF:Q8_0
+```
+
 ### wav2text
 
 ```sh
@@ -194,17 +214,17 @@ It works from any directory.
 
 ## Greeting
 
-Every new interactive fish shell, on both hosts, prints a few lines about the host next to a small NixOS logo, through `fish_greeting` in `modules/dev/fish.nix`.
+Every new interactive fish shell, on every host, prints a few lines about the host next to a small NixOS logo, through `fish_greeting` in `modules/dev/fish.nix`.
 A shell inside `nix develop` or `nix-shell`, where `IN_NIX_SHELL` is set, prints none.
 Everything known at build time is written into the function by Nix; the rest is read when the shell starts and takes about 15 ms.
 
 | Line | Shows | Printed |
 |---|---|---|
 | `nixpkgs` | the commit of the flake's `nixpkgs` input and its date | always |
-| `rebuilt` | the generation `/nix/var/nix/profiles/system` points to, and when it was created | always |
+| `rebuilt` | the generation `/nix/var/nix/profiles/system` points to, and when it was created | always, except on liszt |
 | `packages` | the number of entries in `environment.systemPackages` plus the user's `home.packages`, counted at build time | always |
-| `uptime` | the output of `uptime -p` | always |
-| `disk` | used space, size and use of `/` (satie) | always |
+| `uptime` | the output of `uptime -p`, for the container on liszt | always |
+| `disk` | used space, size and use of `/` (satie, liszt) | always |
 | `pool` | health and capacity of each ZFS pool (bach, where `/` is a tmpfs) | always |
 | `failed` | the failed system and user units | when there are some |
 | `reboot` | which of `kernel`, `initrd` and `kernel-modules` differ between `/run/booted-system` and `/run/current-system` | when one differs |
@@ -361,5 +381,5 @@ See `docs/satie/eduroam.md`.
 
 ## See also
 
-The rest of the docs, in `docs/` and on the tailnet: `docs/deploy.md`, `docs/secrets.md`, `docs/flake.md`, `docs/bach/disk.md`, `docs/bach/network.md`, `docs/satie/agent.md`, `docs/satie/eduroam.md`.
+The rest of the docs, in `docs/` and on the tailnet: `docs/deploy.md`, `docs/secrets.md`, `docs/flake.md`, `docs/bach/disk.md`, `docs/bach/network.md`, `docs/satie/agent.md`, `docs/satie/eduroam.md`, `docs/liszt.md`.
 For lost hosts and keys, `docs/RECOVERY.md`.

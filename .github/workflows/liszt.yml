@@ -1,0 +1,86 @@
+name: liszt image
+
+on:
+  workflow_dispatch:
+  # Every branch builds and tests. Only main publishes.
+  push:
+    paths:
+      - .github/workflows/liszt.yml
+      - scripts/liszt-smoke.sh
+      - flake.nix
+      - flake.lock
+      - env.nix
+      - docs/shell.md
+      - modules/hosts/liszt/**
+      - modules/base/**
+      - modules/dev/**
+
+concurrency:
+  group: liszt-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE: ghcr.io/${{ github.repository_owner }}/liszt
+
+jobs:
+  image:
+    runs-on: ubuntu-24.04
+    # The CUDA cache sends 1.4 GB, at 0.1 to 0.7 MB/s when measured from satie in December 2026.
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+        with:
+          extra_nix_config: |
+            extra-substituters = https://cache.nixos-cuda.org
+            extra-trusted-public-keys = cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M=
+
+      # Building it here would take hours. The CUDA cache lags behind nixpkgs by a few days.
+      - name: Check that the CUDA llama.cpp is in the cache
+        run: |
+          nix path-info --store https://cache.nixos-cuda.org \
+            "$(nix eval --raw .#nixosConfigurations.liszt.config.services.llama-cpp.package.outPath)"
+
+      - name: Build
+        run: nix build .#liszt-image --print-build-logs
+
+      - name: Load into Docker
+        run: ./result | docker load
+
+      - name: Smoke test
+        run: ./scripts/liszt-smoke.sh liszt:latest
+
+      # GHCR hands an anonymous client a token for a public package and refuses for a private one.
+      - name: Refuse to push to a public package
+        if: github.ref == 'refs/heads/main'
+        run: |
+          if curl -fsS -o /dev/null "https://ghcr.io/token?service=ghcr.io&scope=repository:${IMAGE#ghcr.io/}:pull"; then
+            echo "::error::$IMAGE is public, and GitHub can't make it private again. Delete the package."
+            exit 1
+          fi
+
+      - name: Push
+        if: github.ref == 'refs/heads/main'
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<<"$TOKEN"
+          for tag in latest "$GITHUB_SHA"; do
+            docker tag liszt:latest "$IMAGE:$tag"
+            docker push "$IMAGE:$tag"
+          done
+
+      - name: Check that the package is private
+        if: github.ref == 'refs/heads/main'
+        run: |
+          if curl -fsS -o /dev/null "https://ghcr.io/token?service=ghcr.io&scope=repository:${IMAGE#ghcr.io/}:pull"; then
+            echo "::error::$IMAGE is public, and GitHub can't make it private again. Delete the package."
+            exit 1
+          fi

@@ -69,7 +69,7 @@ A plain `agenix --rekey` fails on any secret the current key can't decrypt. The 
 This has consequences:
 
 - bach can't even be evaluated without the decrypted files. Evaluate on satie. bach's `~/nixos` decrypts them too, with michele@bach's key, for the [automatic updates](deploy.md#automatic-updates).
-- The filter is registered in `.git/config`, which isn't cloned. A fresh clone checks out ciphertext until `git-agecrypt init` runs in it. The git aspect (`modules/dev/git/default.nix`) ships a `post-checkout` hook through `init.templateDir` that does this on every clone, provided the key is present.
+- The filter is registered in `.git/config`, which isn't cloned. A fresh clone checks out ciphertext until `git-agecrypt init` runs in it. The `git-secrets` aspect (`modules/dev/git/default.nix`) ships a `post-checkout` hook through `init.templateDir` that does this on every clone, provided the key is present.
 - The filter decrypts with `~/.ssh/git-agecrypt_ed25519`, a passphraseless key that agenix deploys on satie. The login key has a passphrase, and using it would make every git command prompt.
 - git-agecrypt only re-encrypts a file when its plain content changes. Changing the recipients alone leaves existing ciphertext as it is.
 
