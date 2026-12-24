@@ -71,7 +71,7 @@ check "a variable with two lines doesn't become two" says "" session 'echo $LD_P
 check "TERM is the client's" says xterm-ghostty $docker exec -e TERM=xterm-ghostty -t "$box" ssh -tt -i /root/smoke -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR michele@127.0.0.1 'echo $TERM'
 check "HOME is michele's" says /home/michele session 'echo $HOME'
 check "the usual commands are there" session 'type -q nvim git rg fd jq tmux btop curl rsync tailscale pull-model ll'
-check "commands of bach and satie are not" session 'for c in update share agent-allow unlock-bach git-agecrypt nix claude systemctl reboot; type -q $c; and echo $c; and exit 1; end; true'
+check "commands of bach and satie are not" session 'for c in update share agent-allow unlock-bach git-agecrypt nix claude systemctl reboot mkfs mount; type -q $c; and echo $c; and exit 1; end; true'
 check "the greeting names pull-model" says "*commands *pull-model*" $docker exec -t "$box" ssh -tt -i /root/smoke -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR michele@127.0.0.1 'fish_greeting'
 check "the greeting has no errors" says "" session 'fish_greeting 2>&1 >/dev/null'
 check "git has the shared config" says demic-dev session git config user.name

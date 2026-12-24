@@ -18,24 +18,24 @@
       units = config.systemd.services;
 
       # s6 starts `run` again whenever it exits.
-      services = {
-        sshd.run = ''
+      services = pkgs.linkFarm "liszt-services" {
+        "sshd/run" = pkgs.writeShellScript "sshd-run" ''
           (${units.sshd-keygen.script}) >/dev/null
           exec ${units.sshd.serviceConfig.ExecStart} -e
         '';
 
-        tailscaled.run = ''
+        "tailscaled/run" = pkgs.writeShellScript "tailscaled-run" ''
           mkdir -p /run/tailscale
           exec tailscaled --tun=${config.services.tailscale.interfaceName} --statedir=/var/lib/tailscale 2>&1
         '';
         # Only in a file: it writes a lot, and would bury the rest of the container's log.
-        tailscaled.log = ''
+        "tailscaled/log/run" = pkgs.writeShellScript "tailscaled-log" ''
           mkdir -p /var/log/tailscaled
           exec s6-log -b n3 s1000000 /var/log/tailscaled
         '';
 
         # A loop, because the tailnet drops an ephemeral node that was away for a while, and it has to join again.
-        tailscale-up.run = ''
+        "tailscale-up/run" = pkgs.writeShellScript "tailscale-up-run" ''
           if [ ! -e /run/liszt/authkey ]; then
             echo "liszt: TS_AUTHKEY is not set, so tailscaled stays logged out"
             exec sleep infinity
@@ -52,35 +52,25 @@
           done
         '';
 
-        llama-server.run = ''
+        "llama-server/run" = pkgs.writeShellScript "llama-server-run" ''
           cd /home/michele
           export HOME=/home/michele
           exec s6-setuidgid michele ${units.llama-cpp.serviceConfig.ExecStart} 2>&1
         '';
         # On stdout for the container's log, and in a file for a shell on liszt.
-        llama-server.log = ''
+        "llama-server/log/run" = pkgs.writeShellScript "llama-server-log" ''
           mkdir -p /var/log/llama-server
           exec s6-log -b 1 n3 s1000000 /var/log/llama-server
         '';
 
         # Compiles the parsers, which the config starts without a way to wait for them.
-        nvim-setup.run = ''
+        "nvim-setup/run" = pkgs.writeShellScript "nvim-setup-run" ''
           cd /home/michele
           export HOME=/home/michele
           s6-setuidgid michele fish -lc 'nvim --headless "+sleep 120" +qa' >/var/log/nvim-setup 2>&1
           exec sleep infinity
         '';
       };
-
-      script = name: text: pkgs.writeScript name ''
-        #!${pkgs.runtimeShell}
-        ${text}
-      '';
-      scandir = pkgs.linkFarm "liszt-services" (
-        lib.concatMapAttrs (name: s: {
-          "${name}/run" = script "${name}-run" s.run;
-        } // lib.optionalAttrs (s ? log) { "${name}/log/run" = script "${name}-log" s.log; }) services
-      );
 
       # At the commits in the config's lock file, and in the image, because a clone can take minutes on a rented host.
       nvimPlugins = pkgs.linkFarm "liszt-nvim-plugins" (
@@ -90,15 +80,13 @@
       );
 
       # What s6 runs when the container is stopped. Logging out frees the name `liszt` for the next rental at once.
-      stop = pkgs.writeScript "liszt-stop" ''
-        #!${pkgs.runtimeShell}
+      stop = pkgs.writeShellScript "liszt-stop" ''
         s6-svc -d -wD -T 2000 /run/service/tailscale-up
         timeout 5 tailscale logout
         exec s6-svscanctl -t /run/service
       '';
 
-      init = pkgs.writeScript "liszt-init" ''
-        #!${pkgs.runtimeShell}
+      init = pkgs.writeShellScript "liszt-init" ''
         ${config.system.build.toplevel}/activate
 
         # Only root reads the key, and no other process gets it in its environment.
@@ -143,7 +131,7 @@
           | sed -z '/\n/d' | tr '\0' '\n' > /home/michele/.ssh/environment
 
         rm -rf /run/service
-        cp -rL ${scandir} /run/service
+        cp -rL ${services} /run/service
         mkdir /run/service/.s6-svscan
         ln -s ${stop} /run/service/.s6-svscan/SIGTERM
         exec s6-svscan /run/service
@@ -181,6 +169,7 @@
         for package in bcache-tools dhcpcd dosfstools kexec-tools systemd; do
           find $out/bin -lname "*-$package-*" -delete
         done
+        rm -f $out/bin/{*fdisk,fsck*,mkfs*,mkswap,mount,swap*,umount}
       '';
 
       system.build.image = pkgs.dockerTools.streamLayeredImage {
