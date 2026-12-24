@@ -9,7 +9,7 @@ The container joins the tailnet by itself. `ssh liszt` on satie opens michele's 
 ### Rent
 
 1. On Vast.ai, pick the `liszt` template and rent an offer. It needs the GPU memory of the model plus its context, and disk for the image and the model.
-2. Wait until the instance's log says `liszt: on the tailnet as liszt.<tailnet>.ts.net.` Most of the wait is the download of the image. `liszt: can't join the tailnet` means a wrong or expired auth key: [make a new one](#tailscale). `liszt: no NVIDIA driver here` means a broken machine: destroy it and rent another.
+2. Wait until the instance's log says `liszt: on the tailnet as liszt.<tailnet>.ts.net.` Most of the wait is the [download of the image](#startup-time). `liszt: can't join the tailnet` means a wrong or expired auth key: [make a new one](#tailscale). `liszt: no NVIDIA driver here` means a broken machine: destroy it and rent another.
 3. On satie:
 
 ```sh
@@ -17,6 +17,18 @@ ssh liszt
 ```
 
 There is no question about the host key, on any rental.
+
+### Startup time
+
+A machine that hasn't had the image before downloads about 1.3 GB and unpacks it. That takes around 20 seconds at 500 Mbps and 3 and a half minutes at 50 Mbps, plus the unpacking, which took 41 seconds on satie and depends on the machine's disk and CPU.
+
+So the machine decides most of the wait. When picking an offer:
+
+- Take a download speed of 500 Mbps or more. The offer shows it with a down arrow, and the model comes over the same line.
+- Prefer an NVMe disk.
+- Rent the same machine again when it's free. If it still has the image, there's little to download.
+
+If the log hasn't moved for a few minutes, destroy the instance and rent another.
 
 ### Load a model
 
@@ -159,7 +171,7 @@ The image can't contain a host key, because everyone who can pull it could read 
 
 llama-server is `pkgs.llama-cpp` with CUDA, downloaded from `cache.nixos-cuda.org`. Without a model on its command line it's in [router mode](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md#using-multiple-models): it downloads and loads models on request.
 
-nvim's plugins are in the image, at the commits in the config's lock file, without their git history: `vim.pack.update()` doesn't work. The parsers for syntax highlighting download and compile in the background during the first minutes, with the log in `/var/log/nvim-setup`. The Claude Code plugin is left out.
+nvim's plugins are in the image, at the commits in the config's lock file, without their git history: `vim.pack.update()` doesn't work. The parsers for syntax highlighting are in the image too, so it has no compiler. The Claude Code plugin is left out.
 
 ### Change it
 
@@ -179,9 +191,10 @@ The script starts the image as Vast.ai would, logs in over ssh, downloads a 19 M
 
 ## What doesn't work
 
+- Machines with a Docker older than 23.0, from February 2023. The image is compressed with zstd, which they can't unpack. Rent another one.
 - liszt can't open connections to the tailnet: Tailscale runs in userspace mode without `/dev/net/tun`, and the policy refuses them anyway.
 - There is no `nix`, `sudo` or root login. To add a program, add it to the configuration. For Python packages on the GPU, rent another template.
 - Commits work with `EMAIL` set, pushes don't: there is no key for GitHub.
-- nvim has language servers for Python only. The full set satie has is 2.9 GiB.
+- There is no compiler, and nvim has language servers for Python only. The full set satie has is 2.9 GiB.
 - Machines with an ARM CPU or an AMD GPU. The image is x86_64 and CUDA.
 - GPUs older than the Turing generation (RTX 20, GTX 16, T4), because CUDA 13 dropped them.

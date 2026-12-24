@@ -62,14 +62,6 @@
           mkdir -p /var/log/llama-server
           exec s6-log -b 1 n3 s1000000 /var/log/llama-server
         '';
-
-        # Compiles the parsers, which the config starts without a way to wait for them.
-        "nvim-setup/run" = pkgs.writeShellScript "nvim-setup-run" ''
-          cd /home/michele
-          export HOME=/home/michele
-          s6-setuidgid michele fish -lc 'nvim --headless "+sleep 120" +qa' >/var/log/nvim-setup 2>&1
-          exec sleep infinity
-        '';
       };
 
       # At the commits in the config's lock file, and in the image, because a clone can take minutes on a rented host.
@@ -78,6 +70,15 @@
           removeAttrs (lib.importJSON "${inputs.nvim}/nvim-pack-lock.json").plugins [ "claudecode.nvim" ]
         )
       );
+
+      # Compiled here, so that the image needs no compiler.
+      nvimParsers = pkgs.symlinkJoin {
+        name = "liszt-nvim-parsers";
+        paths = map (language: pkgs.vimPlugins.nvim-treesitter.grammarPlugins.${language}) [
+          "bash" "css" "go" "gomod" "html" "javascript" "json" "lua" "markdown" "markdown_inline" "nix" "python"
+          "svelte" "tsx" "typescript" "typst" "vue" "yaml"
+        ];
+      };
 
       # What s6 runs when the container is stopped. Logging out frees the name `liszt` for the next rental at once.
       stop = pkgs.writeShellScript "liszt-stop" ''
@@ -122,6 +123,9 @@
           sed -i '/"claudecode.nvim": {/,/},/d' /home/michele/repos/nvim/nvim-pack-lock.json
           s6-setuidgid michele mkdir -p /home/michele/.local/share/nvim/site/pack/core
           s6-setuidgid michele cp -rL --no-preserve=mode ${nvimPlugins} /home/michele/.local/share/nvim/site/pack/core/opt
+          # nvim-treesitter takes a language with its queries here for installed.
+          s6-setuidgid michele cp -rL --no-preserve=mode ${nvimParsers}/parser /home/michele/.local/share/nvim/site/
+          s6-setuidgid michele ln -s pack/core/opt/nvim-treesitter/runtime/queries /home/michele/.local/share/nvim/site/queries
         fi
 
         # sshd gives every session this file: what the container was started with, minus what each session has its

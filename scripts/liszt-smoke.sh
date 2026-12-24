@@ -85,6 +85,8 @@ check "agent gets the variables, the programs and the PATH of nvidia-smi" says "
 check "agent can't read michele's files" says refused session_as agent 'ls /home/michele >/dev/null 2>&1 || echo refused'
 check "git has the shared config" says demic-dev session git config user.name
 check "nvim opens with its plugins and no errors" says "" session 'nvim --headless +qa 2>&1 | string match -r "Error.*|.*failed:.*"'
+# The parsers come from nixpkgs and their queries from the plugin at the commit in the config's lock file.
+check "nvim's parsers fit their queries" says "18 parsers" session 'nvim --headless "+lua local n = 0; for _, f in ipairs(vim.api.nvim_get_runtime_file([[parser/*.so]], true)) do if f:find([[/home/michele]], 1, true) then local l = vim.fn.fnamemodify(f, [[:t:r]]); local ok, e = pcall(vim.treesitter.query.get, l, [[highlights]]); if ok and e then n = n + 1 else print(l, e) end end end; io.write(n .. [[ parsers]])" +qa 2>&1'
 
 # Tailscale
 state() { in_box tailscale status --json --peers=false | in_box_jq .BackendState; }

@@ -11,7 +11,6 @@
       users.users.agent = {
         isNormalUser = true;
         uid = 1001;
-        packages = [ pkgs.git ];
         openssh.authorizedKeys.keys = [ env.userSettings.satie.ssh.agent.value ];
       };
 
@@ -32,10 +31,8 @@
         # The part of nvim-tools worth its size in an image that is downloaded on every rental.
         home.packages = with pkgs; [
           basedpyright
-          gcc
           lazygit
           ruff
-          tree-sitter
         ];
 
         # It wraps `nix`, which isn't here.
