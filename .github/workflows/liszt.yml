@@ -61,10 +61,12 @@ jobs:
       - name: Refuse to push to a public package
         if: github.ref == 'refs/heads/main'
         run: |
-          if curl -fsS -o /dev/null "https://ghcr.io/token?service=ghcr.io&scope=repository:${IMAGE#ghcr.io/}:pull"; then
-            echo "::error::$IMAGE is public, and GitHub can't make it private again. Delete the package."
-            exit 1
-          fi
+          code=$(curl -sS -o /dev/null -w '%{http_code}' "https://ghcr.io/token?service=ghcr.io&scope=repository:${IMAGE#ghcr.io/}:pull")
+          case $code in
+            401 | 403) ;;
+            200) echo "::error::$IMAGE is public, and GitHub can't make it private again. Delete the package."; exit 1 ;;
+            *) echo "::error::GHCR answered $code, so nothing says that $IMAGE is private."; exit 1 ;;
+          esac
 
       - name: Push
         if: github.ref == 'refs/heads/main'
@@ -80,7 +82,9 @@ jobs:
       - name: Check that the package is private
         if: github.ref == 'refs/heads/main'
         run: |
-          if curl -fsS -o /dev/null "https://ghcr.io/token?service=ghcr.io&scope=repository:${IMAGE#ghcr.io/}:pull"; then
-            echo "::error::$IMAGE is public, and GitHub can't make it private again. Delete the package."
-            exit 1
-          fi
+          code=$(curl -sS -o /dev/null -w '%{http_code}' "https://ghcr.io/token?service=ghcr.io&scope=repository:${IMAGE#ghcr.io/}:pull")
+          case $code in
+            401 | 403) ;;
+            200) echo "::error::$IMAGE is public, and GitHub can't make it private again. Delete the package."; exit 1 ;;
+            *) echo "::error::GHCR answered $code, so nothing says that $IMAGE is private."; exit 1 ;;
+          esac

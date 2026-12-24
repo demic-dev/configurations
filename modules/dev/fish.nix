@@ -39,13 +39,15 @@ in
                 set -l disk (df -h --output=used,size,pcent / 2>/dev/null)[2]
                 and echo "disk      / "(string trim -- $disk | string replace -r '(\S+)\s+(\S+)\s+(\S+)' '$1 of $2 ($3)')
               ''}
-              set -l failed (systemctl list-units --failed --plain --no-legend 2>/dev/null; systemctl --user list-units --failed --plain --no-legend 2>/dev/null)
-              set -q failed[1]; and echo "failed    "(string split -f1 ' ' -- $failed | string join ', ')
-              set -l changed
-              for f in kernel initrd kernel-modules
-                test (path resolve /run/booted-system/$f) = (path resolve /run/current-system/$f); or set -a changed $f
-              end
-              set -q changed[1]; and echo "reboot    pending, "(string join ', ' $changed)" changed"
+              ${if osConfig.boot.isContainer then "" else ''
+                set -l failed (systemctl list-units --failed --plain --no-legend 2>/dev/null; systemctl --user list-units --failed --plain --no-legend 2>/dev/null)
+                set -q failed[1]; and echo "failed    "(string split -f1 ' ' -- $failed | string join ', ')
+                set -l changed
+                for f in kernel initrd kernel-modules
+                  test (path resolve /run/booted-system/$f) = (path resolve /run/current-system/$f); or set -a changed $f
+                end
+                set -q changed[1]; and echo "reboot    pending, "(string join ', ' $changed)" changed"
+              ''}
               set -l installed
               for c in ${lib.concatStringsSep " " commands}
                 type -q $c; and set -a installed $c

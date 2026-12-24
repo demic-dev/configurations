@@ -42,8 +42,12 @@
           fi
           while sleep 2; do
             if [ "$(tailscale status --json --peers=false | jq -r .BackendState)" != Running ]; then
-              tailscale up --auth-key=file:/run/liszt/authkey --hostname=liszt --operator=michele --accept-dns=false --timeout=60s \
-                && echo "liszt: on the tailnet as $(tailscale status --json --peers=false | jq -r .Self.DNSName)"
+              if tailscale up --auth-key=file:/run/liszt/authkey --hostname=liszt --operator=michele --accept-dns=false --timeout=60s; then
+                echo "liszt: on the tailnet as $(tailscale status --json --peers=false | jq -r .Self.DNSName)"
+              else
+                echo "liszt: can't join the tailnet. If the auth key expired, put a new one in the Vast.ai template and rent again"
+                sleep 30
+              fi
             fi
           done
         '';
@@ -59,8 +63,7 @@
           exec s6-log -b 1 n3 s1000000 /var/log/llama-server
         '';
 
-        # Fetches the plugins in the background, so the first nvim opens ready. The parsers build during the
-        # sleep: the config starts them without a way to wait for them.
+        # Compiles the parsers, which the config starts without a way to wait for them.
         nvim-setup.run = ''
           cd /home/michele
           export HOME=/home/michele
@@ -79,6 +82,13 @@
         } // lib.optionalAttrs (s ? log) { "${name}/log/run" = script "${name}-log" s.log; }) services
       );
 
+      # At the commits in the config's lock file, and in the image, because a clone can take minutes on a rented host.
+      nvimPlugins = pkgs.linkFarm "liszt-nvim-plugins" (
+        lib.mapAttrs (_: plugin: fetchGit { url = plugin.src; inherit (plugin) rev; shallow = true; }) (
+          removeAttrs (lib.importJSON "${inputs.nvim}/nvim-pack-lock.json").plugins [ "claudecode.nvim" ]
+        )
+      );
+
       # What s6 runs when the container is stopped. Logging out frees the name `liszt` for the next rental at once.
       stop = pkgs.writeScript "liszt-stop" ''
         #!${pkgs.runtimeShell}
@@ -90,8 +100,6 @@
       init = pkgs.writeScript "liszt-init" ''
         #!${pkgs.runtimeShell}
         ${config.system.build.toplevel}/activate
-        # The greeting compares it with current-system to tell whether a reboot is pending.
-        ln -sfn /run/current-system /run/booted-system
 
         # Only root reads the key, and no other process gets it in its environment.
         mkdir -p -m 700 /run/liszt
@@ -103,23 +111,36 @@
         # The NVIDIA runtime mounts the host's driver into a directory that depends on its version. Nixpkgs
         # builds look for it in /run/opengl-driver/lib, by soname. Its symlinks may be missing.
         mkdir -p /run/opengl-driver/lib
-        find /usr /lib64 -path '*32*' -o -path '*i386*' -o \( -name 'libcuda*.so.*' -o -name 'libnvidia-*.so.*' \) -print \
+        find /usr /lib64 \( -path '*/lib32/*' -o -path '*/i386-linux-gnu/*' \) -o \
+          \( -name 'libcuda*.so.*' -o -name 'libnvidia-*.so.*' \) -print \
           | while read -r lib; do
               file=''${lib##*/}
               ln -sf "$lib" "/run/opengl-driver/lib/$file"
               ln -sf "$lib" "/run/opengl-driver/lib/''${file%%.so.*}.so.1"
             done
+        if [ -e /run/opengl-driver/lib/libcuda.so.1 ]; then
+          echo "liszt: NVIDIA driver $(readlink /run/opengl-driver/lib/libcuda.so.1)"
+        else
+          echo "liszt: no NVIDIA driver here, llama-server runs on the CPU"
+        fi
 
         # As michele: what home-manager's activation would link, which needs Nix.
         s6-setuidgid michele cp -r --no-dereference --remove-destination --no-preserve=mode ${config.home-manager.users.michele.home-files}/. /home/michele/
         if [ ! -e /home/michele/repos/nvim ]; then
           s6-setuidgid michele mkdir -p /home/michele/repos
           s6-setuidgid michele cp -r --no-preserve=mode ${inputs.nvim} /home/michele/repos/nvim
+          # The Claude Code plugin: no agents here.
+          rm -r /home/michele/repos/nvim/lua/plugins/ai
+          sed -i '/"claudecode.nvim": {/,/},/d' /home/michele/repos/nvim/nvim-pack-lock.json
+          s6-setuidgid michele mkdir -p /home/michele/.local/share/nvim/site/pack/core
+          s6-setuidgid michele cp -rL --no-preserve=mode ${nvimPlugins} /home/michele/.local/share/nvim/site/pack/core/opt
         fi
 
-        # sshd gives every session this file: what the container was started with, minus what describes PID 1.
+        # sshd gives every session this file: what the container was started with, minus what each session has its
+        # own value for. A value with a newline would be read as several variables, so those are left out.
         s6-setuidgid michele mkdir -p -m 700 /home/michele/.ssh
-        env -u HOME -u PATH -u PWD -u SHLVL -u _ > /home/michele/.ssh/environment
+        env -0 -u HOME -u LOGNAME -u PATH -u PWD -u SHELL -u SHLVL -u TERM -u USER -u _ \
+          | sed -z '/\n/d' | tr '\0' '\n' > /home/michele/.ssh/environment
 
         rm -rf /run/service
         cp -rL ${scandir} /run/service
@@ -155,6 +176,12 @@
       users.users.michele.hashedPassword = "*";
 
       environment.systemPackages = [ pkgs.s6 ];
+      # NixOS installs these everywhere, and they need systemd or a machine of their own.
+      environment.extraSetup = ''
+        for package in bcache-tools dhcpcd dosfstools kexec-tools systemd; do
+          find $out/bin -lname "*-$package-*" -delete
+        done
+      '';
 
       system.build.image = pkgs.dockerTools.streamLayeredImage {
         name = "liszt";

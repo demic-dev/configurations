@@ -75,7 +75,7 @@ modules/
   dev/             git, fish (with `homelab`: `update` and the other commands of bach and satie), nvim, agent, claude, opencode, pi
   services/        one file per service, plus tailnet-server
 secrets/           agenix secrets, and git-agecrypt values in secrets/sensitive/
-scripts/           helpers for secrets
+scripts/           helpers for secrets, and the smoke test of liszt's image
 docs/              this site
 ```
 
