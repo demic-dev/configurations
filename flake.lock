@@ -318,11 +318,11 @@
         "tether": "tether"
       },
       "locked": {
-        "lastModified": 1798119878,
-        "narHash": "sha256-rYndZdBIcto8+bw+DNxUQrqmNB71OOkw6yXiHv9vg50=",
+        "lastModified": 1798129375,
+        "narHash": "sha256-MaTFmKmu4qdIRPZBVX2YcjAQZx51OtC+J34e/n1Yr5I=",
         "owner": "demic-dev",
         "repo": "poco",
-        "rev": "af44ec53547e90954ff18cc24933c1b58248accc",
+        "rev": "5f2a80b012d5065eeec0b426bcff2df2771123dd",
         "type": "github"
       },
       "original": {
