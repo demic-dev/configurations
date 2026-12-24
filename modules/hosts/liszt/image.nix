@@ -126,9 +126,11 @@
 
         # sshd gives every session this file: what the container was started with, minus what each session has its
         # own value for. A value with a newline would be read as several variables, so those are left out.
-        s6-setuidgid michele mkdir -p -m 700 /home/michele/.ssh
-        env -0 -u HOME -u LOGNAME -u PATH -u PWD -u SHELL -u SHLVL -u TERM -u USER -u _ \
-          | sed -z '/\n/d' | tr '\0' '\n' > /home/michele/.ssh/environment
+        for user in agent michele; do
+          s6-setuidgid $user mkdir -p -m 700 /home/$user/.ssh
+          env -0 -u HOME -u LOGNAME -u PATH -u PWD -u SHELL -u SHLVL -u TERM -u USER -u _ \
+            | sed -z '/\n/d' | tr '\0' '\n' > /home/$user/.ssh/environment
+        done
 
         rm -rf /run/service
         cp -rL ${services} /run/service
@@ -162,6 +164,7 @@
       };
       # Without PAM, sshd refuses an account whose password is the default "!".
       users.users.michele.hashedPassword = "*";
+      users.users.agent.hashedPassword = "*";
 
       environment.systemPackages = [ pkgs.s6 ];
       # NixOS installs these everywhere, and they need systemd or a machine of their own.

@@ -1,11 +1,24 @@
 { config, ... }:
 {
   flake.nixosModules.liszt =
-    { env, inputs, ... }:
+    { env, inputs, pkgs, ... }:
     {
       users.mutableUsers = false;
       users.users.michele.openssh.authorizedKeys.keys = [ env.userSettings.satie.ssh.michele.value ];
       services.openssh.authorizedKeysInHomedir = false;
+
+      # For the agents on satie. Not the `agent` aspect, whose git config needs agenix.
+      users.users.agent = {
+        isNormalUser = true;
+        uid = 1001;
+        packages = [ pkgs.git ];
+        openssh.authorizedKeys.keys = [ env.userSettings.satie.ssh.agent.value ];
+      };
+
+      # Where the NVIDIA runtime puts nvidia-smi.
+      environment.extraInit = ''
+        export PATH="$PATH:/usr/bin"
+      '';
 
       home-manager.useGlobalPkgs = true;
       home-manager.useUserPackages = true;
@@ -29,8 +42,6 @@
         programs.nix-your-shell.enable = lib.mkForce false;
 
         home.sessionVariables.EDITOR = "nvim";
-        # Where the NVIDIA runtime puts nvidia-smi.
-        home.sessionPath = [ "/usr/bin" ];
 
         home.stateVersion = "26.05";
       };
