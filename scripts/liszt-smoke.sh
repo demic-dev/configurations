@@ -120,6 +120,7 @@ check "the model is still there" says "ggml-org/tiny-llamas:Q4_0" session pull-m
 # runtime mounts the driver, to see that it's found.
 touch "$tmp/libcuda"
 $docker run -d --name "$box-key" -h liszt -e TS_AUTHKEY=tskey-auth-smoke \
+  -e PULL_MODEL=ggml-org/tiny-llamas:stories15M \
   -v "$tmp/libcuda:/usr/lib/x86_64-linux-gnu/libcuda.so.580.132.01:ro" "$image" >/dev/null
 key_kept() { $docker exec "$box-key" test -s /run/liszt/authkey; }
 # exec would hand it the container's variables, key included.
@@ -131,5 +132,8 @@ check "no process and no session gets the key" not key_seen
 
 check "the driver of the host is found" says /usr/lib/x86_64-linux-gnu/libcuda.so.580.132.01 \
   $docker exec "$box-key" readlink /run/opengl-driver/lib/libcuda.so.1
+
+pulled() { $docker logs "$box-key" 2>&1 | grep "liszt: ggml-org/tiny-llamas:Q4_0 is ready"; }
+check "PULL_MODEL loads a model at boot" eventually pulled
 
 exit $failed

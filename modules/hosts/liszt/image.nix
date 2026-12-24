@@ -62,6 +62,20 @@
           mkdir -p /var/log/llama-server
           exec s6-log -b 1 n3 s1000000 /var/log/llama-server
         '';
+
+        # Starts the download while nobody has logged in yet.
+        "pull-model/run" = pkgs.writeShellScript "pull-model-run" ''
+          if [ -n "$PULL_MODEL" ]; then
+            until curl -fsS -o /dev/null http://127.0.0.1:8080/health 2>/dev/null; do sleep 1; done
+            echo "liszt: downloading $PULL_MODEL"
+            if name=$(s6-setuidgid michele pull-model "$PULL_MODEL"); then
+              echo "liszt: $name is ready"
+            else
+              echo "liszt: could not load $PULL_MODEL"
+            fi
+          fi
+          exec sleep infinity
+        '';
       };
 
       # At the commits in the config's lock file, and in the image, because a clone can take minutes on a rented host.

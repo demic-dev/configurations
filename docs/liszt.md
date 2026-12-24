@@ -28,6 +28,8 @@ So the machine decides most of the wait. When picking an offer:
 - Prefer an NVMe disk.
 - Rent the same machine again when it's free. If it still has the image, there's little to download.
 
+To have a model ready without logging in, set [`PULL_MODEL`](#vastai-template) in the template: the download starts at boot.
+
 If the log hasn't moved for a few minutes, destroy the instance and rent another.
 
 ### Load a model
@@ -135,6 +137,7 @@ Optional variables, each with another `-e`:
 
 | Variable | Effect |
 |---|---|
+| `PULL_MODEL` | downloads and loads this model at boot, such as `ggml-org/gemma-3-4b-it-GGUF`. The instance's log says when it's ready |
 | `HF_TOKEN` | downloads gated models. The rented host can read it, so use a read-only token |
 | `EMAIL` | the address git commits with; without it git refuses to commit |
 | `TZ` | the time zone, such as `Europe/Madrid`; UTC otherwise |
