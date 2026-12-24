@@ -66,7 +66,7 @@ jobs:
           code=$(curl -sS -o /dev/null -w '%{http_code}' "https://ghcr.io/token?service=ghcr.io&scope=repository:${IMAGE#ghcr.io/}:pull")
           case $code in
             401 | 403) ;;
-            200) echo "::error::$IMAGE is public, and GitHub can't make it private again. Delete the package."; exit 1 ;;
+            200) echo "::error::$IMAGE is public, and GitHub can't make it private again. Delete the package and create it again as docs/liszt.md says."; exit 1 ;;
             *) echo "::error::GHCR answered $code, so nothing says that $IMAGE is private."; exit 1 ;;
           esac
 
@@ -89,6 +89,6 @@ jobs:
           code=$(curl -sS -o /dev/null -w '%{http_code}' "https://ghcr.io/token?service=ghcr.io&scope=repository:${IMAGE#ghcr.io/}:pull")
           case $code in
             401 | 403) ;;
-            200) echo "::error::$IMAGE is public, and GitHub can't make it private again. Delete the package."; exit 1 ;;
+            200) echo "::error::$IMAGE is public, and GitHub can't make it private again. Delete the package and create it again as docs/liszt.md says."; exit 1 ;;
             *) echo "::error::GHCR answered $code, so nothing says that $IMAGE is private."; exit 1 ;;
           esac

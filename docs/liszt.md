@@ -112,9 +112,23 @@ ssh -L 8080:localhost:8080 liszt
 
 ### GitHub
 
-1. Push to `main`. The workflow `liszt image` (`.github/workflows/liszt.yml`) builds the image, tests it and pushes it to `ghcr.io/demic-dev/liszt`. On any other branch it builds and tests without pushing.
-2. In the package's settings, check that it says Private. New packages of a personal account are. The workflow stops if it finds the package public. A public package [can't be made private again](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility): delete it, and the next push creates a private one.
-3. Create a [classic token](https://github.com/settings/tokens) with only `read:packages`. Vast.ai pulls the image with it. Fine-grained tokens don't work with GHCR.
+A package that a workflow creates [takes the visibility of its repository](https://docs.github.com/en/packages/managing-github-packages-using-github-actions-workflows/publishing-and-installing-a-package-with-github-actions), and this one is public. So the package has to exist, private, before the first push to `main`:
+
+1. Create a [classic token](https://github.com/settings/tokens) with `write:packages`, which expires after a day. Fine-grained tokens don't work with GHCR.
+2. Create the package from the command line, with any small image. A package pushed that way starts private. The password is the token:
+
+   ```sh
+   nix shell nixpkgs#skopeo
+   skopeo login ghcr.io -u demic-dev
+   skopeo --insecure-policy copy docker://docker.io/library/hello-world docker://ghcr.io/demic-dev/liszt:first
+   skopeo logout ghcr.io
+   ```
+
+3. Open the package's settings from the Packages tab of the GitHub profile and check that it says Private. Under "Manage Actions access", add the repository with the role Write.
+4. Delete the token, and create another classic one with only `read:packages`. Vast.ai pulls the image with it.
+5. Push to `main`. The workflow `liszt image` (`.github/workflows/liszt.yml`) builds the image, tests it and pushes it to `ghcr.io/demic-dev/liszt`. On any other branch it builds and tests without pushing.
+
+The workflow fails when the package is public. A public package [can't be made private again](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility): delete it in its settings and start from step 1.
 
 ### satie
 
