@@ -63,7 +63,7 @@
       home-manager.backupFileExtension = "bak";
       home-manager.extraSpecialArgs = { inherit env inputs; };
       home-manager.users.michele = {
-        imports = with config.flake.homeModules; [ git fish ghostty ];
+        imports = with config.flake.homeModules; [ git git-secrets fish homelab ghostty ];
 
         home.username = "michele";
         # Must not have a trailing slash: home-manager's nixos module already derives this from

@@ -6,9 +6,6 @@ in
   flake.homeModules.fish =
     { config, pkgs, lib, osConfig, ... }:
     let
-      # The host this home config is deployed on. env.nix drives networking.hostName, so looking the name back up in userSettings gives us that host's configPath for free.
-      host = osConfig.networking.hostName;
-      inherit (env.userSettings.${host}) configPath;
       commandsSection = lib.head (lib.splitString "\n## " (lib.elemAt (lib.splitString "\n## Commands\n" (builtins.readFile ../../docs/shell.md)) 1));
       commands = lib.filter (h: builtins.match "[a-z-]+" h != null) (map (lib.removePrefix "### ") (lib.filter (lib.hasPrefix "### ") (lib.splitString "\n" commandsSection)));
       nixpkgsDate = with inputs.nixpkgs; "${builtins.substring 0 4 lastModifiedDate}-${builtins.substring 4 2 lastModifiedDate}-${builtins.substring 6 2 lastModifiedDate}";
@@ -21,9 +18,6 @@ in
           ls = "ls --color=auto";
           ll = "ls -alF --color=auto";
           la = "ls -A --color=auto";
-
-          # Unlock bach's ZFS pool from its initrd SSH (see hosts/bach/zfs.nix)
-          unlock-bach = "ssh root@${env.userSettings.bach.network.ip.v4} -p 2222";
         };
 
         functions = {
@@ -73,7 +67,75 @@ in
               echo $lines[$i]
             end
           '';
+        };
 
+        plugins = [
+          { name = "bass"; src = pkgs.fishPlugins.bass.src; }
+          { name = "bobthefish"; src = pkgs.fishPlugins.bobthefish.src; }
+        ];
+
+        # bobthefish tuning, then `motd`. Order 2000 puts this after direnv's hook (mkAfter, 1500), so `motd` runs after direnv's export on each prompt: direnv sets variables in no fixed order, so a handler on one of them can see the others stale.
+        interactiveShellInit = lib.mkOrder 2000 ''
+          set -g theme_display_date no
+          set -g theme_display_screen yes
+          set -g theme_display_cmd_duration yes
+
+          # fish reads its completion directories from XDG_DATA_DIRS only at startup: pick up a dev shell's as direnv loads it.
+          function __direnv_completions --on-variable XDG_DATA_DIRS
+            for dir in (string split : -- $XDG_DATA_DIRS)/fish/vendor_completions.d
+              test -d $dir; and not contains -- $dir $fish_complete_path; and set -g fish_complete_path $dir $fish_complete_path
+            end
+          end
+
+          function motd --on-event fish_prompt
+            test "$MOTD$MOTD_LOGO" = "$__motd_shown"; and return
+            set -g __motd_shown "$MOTD$MOTD_LOGO"
+            test -n "$MOTD"; or return
+            # Without direnv (`nix develop`), the nearest flake.nix above is the flake `nix develop` found the same way.
+            set -l root $PWD
+            if set -q DIRENV_DIR
+              set root (string sub -s 2 -- $DIRENV_DIR)
+            else
+              set -l dir $PWD
+              while test $dir != /
+                if test -e $dir/flake.nix
+                  set root $dir
+                  break
+                end
+                set dir (path dirname $dir)
+              end
+            end
+            set -l lines (path basename $root) (string trim -r -- $MOTD | string split \n)
+            set -l logo ' \\' '  \\' '  /\\' ' /  \\'
+            set -q MOTD_LOGO; and set logo (string trim -r -- $MOTD_LOGO | string split \n)
+            set -l width (math 2 + (string length -- $logo | sort -n)[-1])
+            for i in (seq (math max (count $logo), (count $lines)))
+              set_color blue; printf "%-$width"s $logo[$i]; set_color normal
+              echo $lines[$i]
+            end
+          end
+        '';
+      };
+
+      programs.nix-your-shell.enable = true;
+
+      home.packages = [ inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.configurations-man ];
+    };
+
+  # Commands that act on bach and satie: they need this checkout, their ssh keys or the repos group.
+  flake.homeModules.homelab =
+    { osConfig, ... }:
+    let
+      # The host this home config is deployed on. env.nix drives networking.hostName, so looking the name back up in userSettings gives us that host's configPath for free.
+      host = osConfig.networking.hostName;
+      inherit (env.userSettings.${host}) configPath;
+    in
+    {
+      programs.fish = {
+        # Unlock bach's ZFS pool from its initrd SSH (see hosts/bach/zfs.nix)
+        shellAliases.unlock-bach = "ssh root@${env.userSettings.bach.network.ip.v4} -p 2222";
+
+        functions = {
           # `update [--build host] [--deploy host] [--mode switch|boot|test|…] [nixos-rebuild args]`; defaults: this host, switch.
           update = ''
             argparse -i 'b/build=' 'd/deploy=' 'm/mode=' -- $argv
@@ -154,58 +216,7 @@ in
             end
           '';
         };
-
-        plugins = [
-          { name = "bass"; src = pkgs.fishPlugins.bass.src; }
-          { name = "bobthefish"; src = pkgs.fishPlugins.bobthefish.src; }
-        ];
-
-        # bobthefish tuning, then `motd`. Order 2000 puts this after direnv's hook (mkAfter, 1500), so `motd` runs after direnv's export on each prompt: direnv sets variables in no fixed order, so a handler on one of them can see the others stale.
-        interactiveShellInit = lib.mkOrder 2000 ''
-          set -g theme_display_date no
-          set -g theme_display_screen yes
-          set -g theme_display_cmd_duration yes
-
-          # fish reads its completion directories from XDG_DATA_DIRS only at startup: pick up a dev shell's as direnv loads it.
-          function __direnv_completions --on-variable XDG_DATA_DIRS
-            for dir in (string split : -- $XDG_DATA_DIRS)/fish/vendor_completions.d
-              test -d $dir; and not contains -- $dir $fish_complete_path; and set -g fish_complete_path $dir $fish_complete_path
-            end
-          end
-
-          function motd --on-event fish_prompt
-            test "$MOTD$MOTD_LOGO" = "$__motd_shown"; and return
-            set -g __motd_shown "$MOTD$MOTD_LOGO"
-            test -n "$MOTD"; or return
-            # Without direnv (`nix develop`), the nearest flake.nix above is the flake `nix develop` found the same way.
-            set -l root $PWD
-            if set -q DIRENV_DIR
-              set root (string sub -s 2 -- $DIRENV_DIR)
-            else
-              set -l dir $PWD
-              while test $dir != /
-                if test -e $dir/flake.nix
-                  set root $dir
-                  break
-                end
-                set dir (path dirname $dir)
-              end
-            end
-            set -l lines (path basename $root) (string trim -r -- $MOTD | string split \n)
-            set -l logo ' \\' '  \\' '  /\\' ' /  \\'
-            set -q MOTD_LOGO; and set logo (string trim -r -- $MOTD_LOGO | string split \n)
-            set -l width (math 2 + (string length -- $logo | sort -n)[-1])
-            for i in (seq (math max (count $logo), (count $lines)))
-              set_color blue; printf "%-$width"s $logo[$i]; set_color normal
-              echo $lines[$i]
-            end
-          end
-        '';
       };
-
-      programs.nix-your-shell.enable = true;
-
-      home.packages = [ inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.configurations-man ];
     };
 
   # configurations(7), from the same file as the docs page. The fixed date, as in nixpkgs' own man pages, keeps the page dependent on its source only.

@@ -24,7 +24,7 @@ in
         home.username = "agent";
         home.homeDirectory = "/home/agent";
 
-        imports = with hm; [ git ];
+        imports = with hm; [ git git-secrets ];
 
         programs.direnv = {
           enable = true;
