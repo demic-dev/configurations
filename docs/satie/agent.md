@@ -87,6 +87,10 @@ The skill `agents-file` (`modules/dev/agent/agents-file/SKILL.md`, linked at `~/
 
 Claude Code adds a `Co-Authored-By` trailer to commits and a line to pull requests by default. `/etc/claude-code/managed-settings.json` sets `"attribution": false`, which turns both off (`modules/dev/claude.nix`). Managed settings rank above `~/.claude/settings.json`, which Claude Code writes to itself and so can't be a store link.
 
+## The agent on liszt
+
+`agent` has a login on [liszt](../liszt.md), the rented GPU container, with the same key as on bach: `ssh liszt`. The user there comes from `modules/hosts/liszt/users.nix` and not from the `agent` aspect, whose git config needs agenix. It has no home-manager config, no harness and no skills.
+
 ## The agent on bach
 
 bach imports the same `agent` aspect, so `agent` has the same uid 1001, gid 1001 and `repos` gid 1100 there, its home `/home/agent` (persisted with the rest of `/home`, `modules/hosts/bach/persistence.nix`) and the same home-manager config. The `~/repos` folder, the `~/nixos` link and the `~/Nextcloud` ACL are satie's only. The git email files on bach are readable by `repos` too (`modules/hosts/bach/users.nix`): git stops with "unable to access" on an include it can't read.

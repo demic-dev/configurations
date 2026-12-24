@@ -2,10 +2,10 @@
 {
   # `ssh liszt` on the machine that rents it.
   flake.homeModules.liszt-client =
-    { pkgs, ... }:
+    { config, pkgs, ... }:
     {
       programs.ssh.settings.liszt = {
-        User = "michele";
+        User = config.home.username;
         IdentityFile = "~/.ssh/id_ed25519";
         AddKeysToAgent = "yes";
 

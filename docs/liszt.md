@@ -41,6 +41,12 @@ curl http://liszt:8080/v1/chat/completions --json '{
 
 Several models can be on the disk. A request for one that isn't loaded loads it, and if the GPU has no room, the least recently used one leaves first.
 
+### Let an agent use the GPU
+
+The agents on satie reach `http://liszt:8080` like any program there: the tailnet policy goes by device, not by user.
+
+For a shell, `ssh liszt` run by `agent` on satie opens one as `agent`, a user of its own with git, `pull-model` and `nvidia-smi`. It can't open michele's home and has no root.
+
 ### Look at what's happening
 
 | Question | Command on liszt |
@@ -133,7 +139,7 @@ Whoever runs the rented machine is root on it. They can read the container's dis
 - Vast.ai sets `CONTAINER_API_KEY` in every container, a key that controls that one instance. Programs in a session can read it, like `HF_TOKEN` if you set that.
 - Such a machine could also call itself `liszt`, and `ssh liszt` would open it: the ssh entry skips the host key check and trusts the tailnet. It would see what's typed there, like the owner of any rented machine.
 
-sshd and llama-server listen on `127.0.0.1` inside the container. tailscaled passes connections from the tailnet on to them, so a port published on the rented host leads nowhere. sshd accepts michele's key from satie only.
+sshd and llama-server listen on `127.0.0.1` inside the container. tailscaled passes connections from the tailnet on to them, so a port published on the rented host leads nowhere. sshd accepts two keys, both from satie: michele's for `michele` and the agent's for `agent`. The agent's has no passphrase.
 
 <details>
 <summary>Why not check the host key?</summary>

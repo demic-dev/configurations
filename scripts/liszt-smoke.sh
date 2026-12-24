@@ -25,10 +25,13 @@ check() {
 not() { ! "$@"; }
 in_box() { $docker exec "$box" "$@"; }
 # From inside, because sshd listens on loopback only. tailscaled connects from there too.
-session() {
+session_as() {
+  local user=$1
+  shift
   in_box ssh -i /root/smoke -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o BatchMode=yes \
-    michele@127.0.0.1 "$@"
+    "$user@127.0.0.1" "$@"
 }
+session() { session_as michele "$@"; }
 says() {
   local want=$1 got
   shift
@@ -56,8 +59,10 @@ check "llama-server starts" eventually llama_up
 # Access
 in_box ssh-keygen -q -t ed25519 -N "" -f /root/smoke
 check "satie's key is the only one accepted" says "ssh-ed25519 * michele@satie" in_box cat /etc/ssh/authorized_keys.d/michele
+check "the agent's key is the only one accepted for agent" says "ssh-ed25519 * agent@satie" in_box cat /etc/ssh/authorized_keys.d/agent
 check "another key is refused" not session true
-allow_key() { $docker exec "$box" sh -c 'cat /root/smoke.pub >> /etc/ssh/authorized_keys.d/michele'; }
+check "another key is refused for agent" not session_as agent true
+allow_key() { $docker exec "$box" sh -c 'for u in agent michele; do cat /root/smoke.pub >> /etc/ssh/authorized_keys.d/$u; done'; }
 allow_key
 check "a published port 22 leads nowhere" not timeout 5 ssh-keyscan -p 12222 127.0.0.1
 check "a published port 8080 leads nowhere" not curl -fsS --max-time 5 http://127.0.0.1:18080/health
@@ -74,6 +79,10 @@ check "the usual commands are there" session 'type -q nvim git rg fd jq tmux bto
 check "commands of bach and satie are not" session 'for c in update share agent-allow unlock-bach git-agecrypt nix claude systemctl reboot mkfs mount; type -q $c; and echo $c; and exit 1; end; true'
 check "the greeting names pull-model" says "*commands *pull-model*" $docker exec -t "$box" ssh -tt -i /root/smoke -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR michele@127.0.0.1 'fish_greeting'
 check "the greeting has no errors" says "" session 'fish_greeting 2>&1 >/dev/null'
+check "ssh logs in as agent" says agent session_as agent id -un
+check "agent gets the variables, the programs and the PATH of nvidia-smi" says "two words */git */pull-model *:/usr/bin" \
+  session_as agent 'echo $SMOKE $(type -p git) $(type -p pull-model) $PATH'
+check "agent can't read michele's files" says refused session_as agent 'ls /home/michele >/dev/null 2>&1 || echo refused'
 check "git has the shared config" says demic-dev session git config user.name
 check "nvim opens with its plugins and no errors" says "" session 'nvim --headless +qa 2>&1 | string match -r "Error.*|.*failed:.*"'
 
@@ -87,6 +96,7 @@ check "a repo that doesn't exist is an error" not session pull-model nobody/noth
 check "pull-model downloads a model and loads it" says "ggml-org/tiny-llamas:Q4_0" session pull-model ggml-org/tiny-llamas:stories15M
 check "pull-model again is instant" says "ggml-org/tiny-llamas:Q4_0" session pull-model ggml-org/tiny-llamas:Q4_0
 origin() { in_box curl -s -o /dev/null -w '%{http_code}' -H "Origin: $1" http://127.0.0.1:8080/v1/models; }
+check "agent can use the model too" says "ggml-org/tiny-llamas:Q4_0" session_as agent pull-model ggml-org/tiny-llamas:stories15M
 check "the web UI at http://liszt:8080 may call the API" says 200 origin http://liszt:8080
 check "another site in the browser may not" says 403 origin http://example.com
 chat() {

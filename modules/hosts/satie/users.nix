@@ -28,7 +28,7 @@ in
         mode = "600";
       };
 
-      # Passphraseless: the agent logs into bach with it, and nobody is there to type one.
+      # Passphraseless: the agent logs into bach and liszt with it, and nobody is there to type one.
       age.secrets.agent-at-satie = {
         file = ../../../secrets/agent-at-satie.age;
         path = env.userSettings.satie.ssh.agent.location;
@@ -37,6 +37,7 @@ in
         mode = "600";
       };
 
+      home-manager.users.agent.imports = [ hm.liszt-client ];
       home-manager.users.agent.programs.ssh = {
         enable = true;
         enableDefaultConfig = false;
