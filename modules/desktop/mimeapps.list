@@ -12,5 +12,6 @@ image/jpeg=org.gnome.Loupe.desktop;
 image/gif=org.gnome.Loupe.desktop;
 image/webp=org.gnome.Loupe.desktop;
 x-scheme-handler/discord=vesktop.desktop
+x-scheme-handler/discord-455712169795780630=discord-455712169795780630.desktop
 
 [Added Associations]
