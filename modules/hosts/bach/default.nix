@@ -47,6 +47,9 @@ in
         time.timeZone = "Europe/Madrid";
 
         systemd.coredump.settings.Coredump.Storage = "none";
+        # Needs kernel 6.19 and fails on older ones instead of being skipped (systemd issue 43963). It runs before
+        # sysinit.target, and on 30 Dec 2026 it kept bach from booting. Without it the kernel pipes to systemd-coredump.
+        systemd.services.systemd-coredumpd.enable = false;
 
         # bach builds for both hosts; keep builds from pushing the services out of RAM.
         nix.daemonCPUSchedPolicy = "batch";

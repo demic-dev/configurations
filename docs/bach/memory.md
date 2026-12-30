@@ -70,6 +70,8 @@ A build that needs more than 3 GiB fails inside the cgroup instead of pushing se
 
 Core dumps aren't stored (`systemd.coredump.settings.Coredump.Storage = "none"` in `modules/hosts/bach/default.nix`). The default location, `/var/lib/systemd/coredump`, is on the tmpfs root, so a crash loop would fill RAM.
 
+`systemd-coredumpd` is disabled in the same file. It needs kernel 6.19 or later, and on older ones it [fails during boot](https://github.com/systemd/systemd/issues/43963) instead of being skipped. The kernel passes crashes to `systemd-coredump` directly.
+
 ## LibreTranslate
 
 Each LibreTranslate language pair is a separate model to download and load, so it installs only English, Italian, Spanish, French and Danish (`extraArgs.load-only` in `modules/services/libretranslate.nix`). It downloads models only on a start that finds fewer than two installed. To add a language, add its code to `load-only`, set `services.libretranslate.updateModels = true` for one deploy, then remove it.
