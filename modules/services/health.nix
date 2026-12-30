@@ -38,6 +38,12 @@
 
   systemd.services."notify-mail@" = {
     description = "Mail that %i failed";
+    # The default dependencies require sysinit.target. When a unit that runs before it fails, the mail would start
+    # sysinit.target again, and with it the failed unit: a loop that never finishes booting. after= only waits.
+    unitConfig.DefaultDependencies = false;
+    after = [ "sysinit.target" "basic.target" "network-online.target" ];
+    before = [ "shutdown.target" ];
+    conflicts = [ "shutdown.target" ];
     scriptArgs = "%i";
     serviceConfig = {
       Type = "oneshot";

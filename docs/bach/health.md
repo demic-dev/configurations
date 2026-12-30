@@ -36,6 +36,8 @@ A service with `Restart=` passes through the failed state on every restart, so e
 
 The mail unit itself has an empty `OnFailure=`, so a failing mail doesn't start a mail about itself.
 
+It also drops systemd's default dependencies and only waits for `sysinit.target`. With the defaults it requires that target, so when a unit that runs before the target fails, the mail starts the target and the failed unit again, and the boot never finishes.
+
 ### ZFS events
 
 ZED, the ZFS Event Daemon, runs scripts for the kernel's ZFS events (a disk erroring, a pool degrading, a scrub finishing) and one of them sends mail. It mails the same address through the same `sendmail`, at most once an hour for similar events (`ZED_NOTIFY_INTERVAL_SECS = 3600`). With `ZED_NOTIFY_VERBOSE` off, a scrub that finishes on a healthy pool sends no mail.
